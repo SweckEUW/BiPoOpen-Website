@@ -91,6 +91,22 @@
         ]
     },
     {
+        "version": "2.0.4",
+        "date": "2026-12-04",
+        "push": false,
+        "title": "BiPo Wrapped 2026",
+        "notes": [
+            "BiPo Wrapped: dein Jahresrückblick 2026 als Folien zum Durchtippen, über den neuen Knopf auf der Startseite",
+            "BiPo Wrapped: das Jahr in Zahlen, BiPo Open, BiPo League, Weltrangliste und die Rekordhalter aller Zeiten",
+            "BiPo Wrapped: dein eigenes Jahr mit Spieltagen, Elo-Verlauf, Lieblingspartner, Angstgegner und deinem Spielertyp"
+        ],
+        "details": [
+            "BiPo Wrapped: 12 Spielertypen, zwei davon selten: die Legende und der Dominator",
+            "BiPo Wrapped: Spielertyp-Karte und dein Jahr als Bild im Story-Format zum Teilen oder Speichern",
+            "BiPo Wrapped: wer auf diesem Handy ein Profil gewählt hat, kommt ohne Namenseingabe direkt zu seinem Jahr"
+        ]
+    },
+    {
         "version": "2.1.0",
         "date": "2026-11-15",
         "title": "Live-Ticker & jeder mit eigenem Handy",

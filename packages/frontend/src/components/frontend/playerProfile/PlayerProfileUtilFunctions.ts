@@ -524,6 +524,19 @@ export const buildPlayerProfileData = (data: GameData, playerName: string, trend
     };
 };
 
+////////////////////////
+// BIPO WRAPPED       //
+////////////////////////
+// Gleiche Grundlage wie das Profil: Profilnamen, Spiele je Spieler (neuestes zuerst) und Rekorde aller Zeiten
+export const getProfilePlayerNames = (data: GameData) => getPlayerNamesFromData(data).names;
+export const getProfileMatchHistory = (data: GameData, playerName: string) => buildPlayerHistory(data, playerName).matchHistory;
+export const toProfilePlayerName = normalizePlayerNameForList;
+export const getAllTimeRecords = (data: GameData) => {
+    const records = getRecordReigns(data);
+    return Object.fromEntries(Object.entries(records).map(([key, { value, reigns }]) =>
+        [key, { value, holder: reigns[reigns.length - 1]?.holder ?? '' }])) as Record<RecordKey, { value: number; holder: string }>;
+};
+
 export const PROFILE_GAME_TYPE_SOURCES: Record<'1v1' | '2v2', string[]> = {
     '1v1': ['Offene Spiele 1v1', 'BiPo League', 'BiPo League Cup'],
     '2v2': ['Offene Spiele 2v2', 'BiPo Open Turniere'],

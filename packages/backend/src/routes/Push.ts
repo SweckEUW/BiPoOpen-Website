@@ -10,5 +10,6 @@ router.post("/status", controller.getStatus);
 router.post("/unsubscribe", controller.unsubscribe);
 router.post("/test", controller.sendTest);
 router.post("/release", controller.releasePush);
+router.post("/wrapped", controller.wrappedPush);
 
 export = router;

@@ -3,6 +3,7 @@ import { config } from "../config/config";
 import PushSubscription, { FOLLOW_MODES, NOTIFICATION_CATEGORIES } from "../models/PushSubscription";
 import { cardTeam, describeResult, normalizePlayerName, notifyAll, playerProfilePath, resultImageUrl, sendToSubscription } from "../util/notify";
 import Release from "../models/Release";
+import Announcement from "../models/Announcement";
 
 // Nach dem Deploy (GitHub Action, siehe .github/workflows/release-push.yml): neue Version einmal ankuendigen.
 // Geschuetzt per Bearer-Token RELEASE_PUSH_SECRET; dieselbe Version wird nie zweimal verschickt.
@@ -23,6 +24,37 @@ const releasePush = async (req: Request, res: Response) => {
             url: '/Neuigkeiten',
             tag: `release-${version}`,
         });
+        res.status(201).json({ sent });
+    } catch (error) {
+        res.status(500).json({ error });
+    }
+};
+
+// BiPo Wrapped: "Dein Wrapped ist da" an alle (GitHub Action, siehe .github/workflows/wrapped-push.yml).
+// Gleicher Schutz wie der Release-Push; je Jahr wird nur einmal verschickt.
+const wrappedPush = async (req: Request, res: Response) => {
+    const token = (req.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+    if (!config.releaseSecret || token !== config.releaseSecret) return res.status(401).json({ message: 'unauthorized' });
+
+    const year = Number(req.body?.year);
+    if (!Number.isInteger(year) || year < 2026 || year > 2100) return res.status(400).json({ message: 'year missing' });
+    const key = `wrapped-${year}`;
+
+    try {
+        // Erst eintragen, dann senden: ein zweiter Aufruf (Wiederholung der Action) scheitert am unique key
+        try {
+            await Announcement.create({ key, sentAt: Date.now() });
+        } catch (error: any) {
+            if (error?.code === 11000) return res.status(200).json({ skipped: true, message: 'already sent' });
+            throw error;
+        }
+        const sent = await notifyAll('appUpdates', {
+            title: `🎁 Dein BiPo Wrapped ${year} ist da`,
+            body: 'Dein Jahr am Tisch: Becher, Bomben und nackte Meilen. Jetzt ansehen!',
+            url: '/Wrapped',
+            tag: key,
+        });
+        await Announcement.updateOne({ key }, { $set: { recipients: sent } });
         res.status(201).json({ sent });
     } catch (error) {
         res.status(500).json({ error });
@@ -151,4 +183,4 @@ const sendTest = async (req: Request, res: Response, next: NextFunction) => {
     }
 };
 
-export default { getVapidPublicKey, subscribe, updatePreferences, getStatus, unsubscribe, sendTest, releasePush };
+export default { getVapidPublicKey, subscribe, updatePreferences, getStatus, unsubscribe, sendTest, releasePush, wrappedPush };
