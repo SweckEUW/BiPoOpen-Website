@@ -185,6 +185,18 @@ const routes = [
 		}
 	},
 
+	// BiPo Wrapped: Jahresrueckblick als Folien, Vollbild (Push "Dein Wrapped ist da" und Knopf auf der Startseite)
+	{
+		path: '/Wrapped',
+		name: 'Wrapped',
+		component: () => import('@/components/frontend/wrapped/_Wrapped.vue'),
+		meta: {
+			title: 'Weck BiPo Open - BiPo Wrapped',
+			description: 'Dein Jahr am Tisch: der BiPo-Jahresrückblick',
+			detailPage: true
+		}
+	},
+
 	// Live-Ticker eines laufenden Knecht-Spiels
 	{
 		path: '/Live/:LiveId',
