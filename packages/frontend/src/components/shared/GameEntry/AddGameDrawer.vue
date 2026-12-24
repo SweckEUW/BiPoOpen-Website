@@ -22,14 +22,6 @@
                 <span class="ag-knecht-action">Fortsetzen</span>
             </button>
 
-            <button type="button" class="ag-option" :class="{ 'ag-option--muted': !profileName }" @click="goBump">
-                <span class="ag-option-icon">🍻</span>
-                <span class="ag-option-text">
-                    <span class="ag-option-title">Anstoßen &amp; spielen<DevBadge feature="anstossen" /></span>
-                    <span class="ag-option-detail">{{ profileName ? 'Jeder mit eigenem Handy – per Anstoßen oder PIN' : 'Erst dein Profil wählen, dann anstoßen' }}</span>
-                </span>
-                <i class="pi pi-angle-right"></i>
-            </button>
             <button type="button" class="ag-option" @click="step = 'track'">
                 <span class="ag-option-icon">🎯</span>
                 <span class="ag-option-text">
@@ -43,6 +35,14 @@
                 <span class="ag-option-text">
                     <span class="ag-option-title">Ergebnis eintragen</span>
                     <span class="ag-option-detail">Spiel ist schon vorbei – Treffer eintragen</span>
+                </span>
+                <i class="pi pi-angle-right"></i>
+            </button>
+            <button type="button" class="ag-option" :class="{ 'ag-option--muted': !profileName }" @click="goBump">
+                <span class="ag-option-icon">🍻</span>
+                <span class="ag-option-text">
+                    <span class="ag-option-title">Anstoßen &amp; spielen<DevBadge feature="anstossen" /></span>
+                    <span class="ag-option-detail">{{ profileName ? 'Jeder mit eigenem Handy – per Anstoßen oder PIN' : 'Erst dein Profil wählen, dann anstoßen' }}</span>
                 </span>
                 <i class="pi pi-angle-right"></i>
             </button>

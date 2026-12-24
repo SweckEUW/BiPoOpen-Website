@@ -75,9 +75,9 @@ const logo = computed(() => isDark.value ? logoDark : logoLight);
 			</nav>
 
 			<!-- Spiel eintragen (mobil: Plus in AppBottomNav) -->
-			<button type="button" class="ap-add-btn" @click="openAddGame()">
+			<button type="button" class="ap-add-btn" aria-label="Spiel eintragen" @click="openAddGame()">
 				<i class="pi pi-plus ap-add-icon"></i>
-				Spiel eintragen
+				<span class="ap-add-label">Spiel eintragen</span>
 			</button>
 
 			<div class="ap-actions">
@@ -86,10 +86,11 @@ const logo = computed(() => isDark.value ? logoDark : logoLight);
 					v-if="canInstall && !isInstalled"
 					type="button"
 					class="ap-install-btn"
+					aria-label="App installieren"
 					@click="installPwa"
 				>
 					<i class="pi pi-download ap-install-icon"></i>
-					App
+					<span class="ap-install-label">App</span>
 				</button>
 
 				<!-- Hell / Dunkel: ohne Klick folgt die Seite dem System, die Wahl bleibt gespeichert -->
@@ -162,9 +163,14 @@ const logo = computed(() => isDark.value ? logoDark : logoLight);
 	width: 100%;
 	display: flex;
 	align-items: center;
+	gap: 12px;
 }
 
-/* LOGO + NAME */
+/* LOGO + NAME: gibt als Einziges nach, wenn es eng wird (Seitenverhaeltnis bleibt) */
+.ap-logo{
+	flex: 0 1 auto;
+	min-width: 0;
+}
 .ap-logo a{
 	display: flex;
 	justify-content: center;
@@ -173,12 +179,15 @@ const logo = computed(() => isDark.value ? logoDark : logoLight);
 .ap-logo img{
 	width: 210px;
 	height: 33px;
+	max-width: 100%;
+	object-fit: contain;
 }
 
 /* NAV (Desktop) */
 .ap-nav{
 	margin-left: auto;
 	display: flex;
+	flex-shrink: 0;
 	gap: 6px;
 }
 .ap-nav-item{
@@ -192,6 +201,7 @@ const logo = computed(() => isDark.value ? logoDark : logoLight);
 	color: var(--bp-text);
 	font-weight: 600;
 	font-size: 15px;
+	white-space: nowrap;
 	transition: .2s background ease, .2s color ease;
 }
 .ap-nav-item:hover{
@@ -219,8 +229,8 @@ const logo = computed(() => isDark.value ? logoDark : logoLight);
 .ap-add-btn{
 	display: flex;
 	align-items: center;
+	flex-shrink: 0;
 	gap: 6px;
-	margin-left: 12px;
 	padding: 9px 16px;
 	border: none;
 	border-radius: 999px;
@@ -244,8 +254,8 @@ const logo = computed(() => isDark.value ? logoDark : logoLight);
 .ap-actions{
 	display: flex;
 	align-items: center;
+	flex-shrink: 0;
 	gap: 8px;
-	margin-left: 12px;
 }
 
 .ap-install-btn{
@@ -318,6 +328,51 @@ const logo = computed(() => isDark.value ? logoDark : logoLight);
 	line-height: 1;
 }
 
+/* App-Button nur als Symbol, wo der Platz fuer die Beschriftung fehlt */
+@media (width <= 460px) or (900px < width < 1440px){
+	.ap-install-label{
+		display: none;
+	}
+	.AppHeader .ap-install-btn{
+		justify-content: center;
+		width: 38px;
+		height: 38px;
+		padding: 0;
+	}
+}
+
+/* DESKTOP SCHMAL: stufenweise Platz sparen, damit nichts ueber das Logo laeuft */
+@media (900px < width < 1440px){
+	.AppHeader{
+		padding: 0 2.5%;
+	}
+}
+@media (900px < width < 1280px){
+	.ap-nav-icon{
+		display: none;
+	}
+}
+@media (900px < width < 1150px){
+	.ap-nav-item{
+		padding: 8px 10px;
+	}
+	.ap-add-label{
+		display: none;
+	}
+	.ap-add-btn{
+		justify-content: center;
+		width: 38px;
+		height: 38px;
+		padding: 0;
+	}
+}
+@media (900px < width < 1024px){
+	.ap-logo img{
+		width: 150px;
+		height: 25px;
+	}
+}
+
 /*MOBILE*/
 @media (width <= 900px){
 	.AppHeader{
@@ -350,14 +405,23 @@ const logo = computed(() => isDark.value ? logoDark : logoLight);
 	}
 }
 
-/*MOBILE S: Platz fuer App-Button und drei runde Buttons*/
+/*MOBILE S: Platz fuer App-Button und vier runde Buttons*/
+@media (width <= 460px){
+	.ap-header{
+		gap: 8px;
+	}
+	.AppHeader .ap-install-btn{
+		width: 34px;
+		height: 34px;
+	}
+}
 @media (width <= 360px){
 	.ap-logo img{
 		width: 128px;
 		height: 21px;
 	}
 	.ap-actions{
-		gap: 6px;
+		gap: 5px;
 	}
 }
 </style>
