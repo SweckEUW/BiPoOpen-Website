@@ -54,6 +54,16 @@ declare global {
         events?: MatchEvent[];
         // BiPo Knecht: Becherfarbe je Team, falls getauscht (Standard rot / blau)
         cupColors?: string[];
+        // Wo gespielt wurde. Fehlt bei Altdaten, null = beim Bearbeiten entfernt
+        location?: GameLocation | null;
+    };
+
+    type GameLocation = {
+        name: string;        // z.B. "Kneipe am Markt", "Hauptstraße 5" oder bei approx der Ortsteil
+        address?: string;
+        lat: number;
+        lng: number;
+        approx?: boolean;    // nur ungefaehr: Koordinaten auf etwa 1 km gerundet
     };
 
     type MatchEvent = {

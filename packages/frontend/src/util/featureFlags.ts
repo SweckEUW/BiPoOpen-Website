@@ -40,6 +40,11 @@ export const FEATURES = {
         description: 'Statistik eines Spiels als durchsichtiges Bild im Story-Format, zum Drüberlegen über ein eigenes Foto.',
         release: '2.1.0',
     },
+    karte: {
+        title: 'Karte & Standort',
+        description: 'Standort beim Eintragen, Karte „Hier wird gespielt“ mit Heatmap, Kachel auf der Startseite und „Lieblingsorte“ im Spielerprofil.',
+        release: '2.2.0',
+    },
 } satisfies Record<string, { title: string; description: string; release: string }>;
 
 export type FeatureKey = keyof typeof FEATURES;

@@ -29,6 +29,8 @@
             title="Spiel bearbeiten"
             :subtitle="editSubtitle"
             :initialSides="editSides"
+            :location="locationMode"
+            :initialLocation="editingMatch?.location"
             :sideLabels="['Team 1', 'Team 2']"
             incompleteLabel="Teams wählen"
             :save="setGameResult"
@@ -46,6 +48,7 @@ import { computed, ref, watch } from 'vue';
 import Select from 'primevue/select';
 import MatchElement from '@/components/shared/MatchElement/MatchElement.vue';
 import GameEntryDrawer from '@/components/shared/GameEntry/GameEntryDrawer.vue';
+import { isFeatureOn } from '@/util/featureFlags';
 import LeagueTeamSelect from '@/components/frontend/league/LeagueTeamSelect.vue';
 import { applySidesToMatch, useMatchEdit, type GameEntrySide } from '@/components/shared/GameEntry/gameEntry';
 import { filterLeagueGames, getAllLeagueGames, getGameLeague, getGameSeason, updateLeagueGame, deleteLeagueGame} from "@/components/frontend/league/LeagueUtilFunctions";
@@ -90,8 +93,10 @@ const getLeagueGames = async () => {
 }
 getLeagueGames();
 
-const setGameResult = async (sides: GameEntrySide[]) => {
-    let success = await updateLeagueGame(applySidesToMatch(editingMatch.value!, sides));
+const locationMode = isFeatureOn('karte') ? 'edit' : undefined;
+
+const setGameResult = async (sides: GameEntrySide[], location?: GameLocation | null) => {
+    let success = await updateLeagueGame(applySidesToMatch(editingMatch.value!, sides, location));
     await getLeagueGames();
     return success;
 }

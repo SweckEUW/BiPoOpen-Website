@@ -125,10 +125,12 @@ const toTeam = (side: GameEntrySide, baseTeam?: Team): Team => {
 };
 
 // Bestehendes Spiel mit den Werten aus dem Drawer (Kopie, das Original bleibt unveraendert).
-export const applySidesToMatch = (match: Match, sides: GameEntrySide[]): Match => ({
+// location: null entfernt den Ort, ohne Angabe bleibt er wie er ist.
+export const applySidesToMatch = (match: Match, sides: GameEntrySide[], location?: GameLocation | null): Match => ({
     ...JSON.parse(JSON.stringify(match)),
     team1: toTeam(sides[0], match.team1),
     team2: toTeam(sides[1], match.team2),
+    ...(location !== undefined && { location }),
 });
 
 // Neues Spiel, extra z.B. { season, league } oder { cupId, cupRound }.

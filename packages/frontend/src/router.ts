@@ -173,6 +173,18 @@ const routes = [
 		}
 	},
 
+	// Karte aller Spielorte: /Karte?ort=Stammhaus oder /Karte?spiel=<id> oeffnet gleich einen Ort
+	{
+		path: '/Karte',
+		name: 'Karte',
+		component: () => import('@/components/frontend/places/_Places.vue'),
+		meta: {
+			title: 'Weck BiPo Open - Hier wird gespielt',
+			description: 'Karte aller Orte, an denen gespielt wird',
+			detailPage: true
+		}
+	},
+
 	// Entwicklermodus: Features in Arbeit auf diesem Geraet einschalten (versteckt: 7x auf "Neuigkeiten" tippen)
 	{
 		path: '/Entwickler',

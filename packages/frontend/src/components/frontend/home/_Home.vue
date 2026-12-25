@@ -30,6 +30,9 @@
             :loading="gamesLoading"
         />
 
+        <!-- Karte: wo gespielt wird -->
+        <HomePlacesCard v-if="isFeatureOn('karte')" :openGames="openGames" :leagueGames="leagueGames" :loading="gamesLoading" />
+
         <HomePhotoMosaic />
     </div>
 </template>
@@ -40,6 +43,7 @@ import HomeLiveGames from '@/components/frontend/live/HomeLiveGames.vue';
 import { isFeatureOn } from '@/util/featureFlags';
 import HomeRecentGames from './HomeRecentGames.vue';
 import HomeWrappedButton from '@/components/frontend/wrapped/HomeWrappedButton.vue';
+import HomePlacesCard from '@/components/frontend/places/HomePlacesCard.vue';
 import HomePhotoMosaic from './HomePhotoMosaic.vue';
 import { useHomeData } from './useHomeData';
 import { LAST_TOURNAMENT_YEAR } from './homeUtil';

@@ -97,6 +97,8 @@
             title="Spiel bearbeiten"
             :subtitle="editSubtitle"
             :initialSides="editSides"
+            :location="isFeatureOn('karte') ? 'edit' : undefined"
+            :initialLocation="editEntry?.match.location"
             :sideLabels="editEntry?.type === 'open' ? undefined : ['Team 1', 'Team 2']"
             :allowExtraPlayers="editEntry?.type === 'open'"
             :allowTeamName="editEntry?.type === 'open'"
@@ -123,6 +125,7 @@ import TabList from 'primevue/tablist';
 import Tab from 'primevue/tab';
 import MatchElement from '@/components/shared/MatchElement/MatchElement.vue';
 import GameEntryDrawer from '@/components/shared/GameEntry/GameEntryDrawer.vue';
+import { isFeatureOn } from '@/util/featureFlags';
 import TransferGameDrawer from '@/components/backend/manage/TransferGameDrawer.vue';
 import LeagueTeamSelect from '@/components/frontend/league/LeagueTeamSelect.vue';
 import { useGrayPage } from '@/components/shared/useGrayPage';
@@ -231,8 +234,8 @@ const updateGame = (entry: ResultEntry, match: Match) =>
 const deleteGame = (entry: ResultEntry) =>
     entry.type === 'open' ? deleteOpenGame(entry.match) : deleteLeagueGame(entry.match);
 
-const saveEdit = async (sides: GameEntrySide[]) => {
-    const success = await updateGame(editEntry.value!, applySidesToMatch(editEntry.value!.match, sides));
+const saveEdit = async (sides: GameEntrySide[], location?: GameLocation | null) => {
+    const success = await updateGame(editEntry.value!, applySidesToMatch(editEntry.value!.match, sides, location));
     await loadGames();
     return success;
 };

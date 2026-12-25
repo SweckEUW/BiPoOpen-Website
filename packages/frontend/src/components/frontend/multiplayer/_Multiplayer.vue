@@ -43,6 +43,8 @@
             @removeGuest="removeGuest"
             @ready="toggleReady"
         />
+        <!-- Der Host legt das Spiel an, also zaehlt sein Standort -->
+        <LocationField v-if="showLocation" ref="locationField" v-model="gameLocation" detect class="mp-location" />
 
         <MpConnect
             v-else
@@ -76,6 +78,7 @@ import { useGrayPage } from '@/components/shared/useGrayPage';
 import PageHeader from '@/components/shared/PageHeader.vue';
 import { TEAM_COLORS, normalizeTeams } from '../biPoKnecht/KnechtUtilFunctions';
 import { createLiveGame } from '../biPoKnecht/knechtLive';
+import LocationField from '@/components/shared/GameEntry/LocationField.vue';
 import { clearStoredGame, loadStoredGame, storeGame } from '../biPoKnecht/knechtStorage';
 import { isFeatureOn } from '@/util/featureFlags';
 import ProfilePicker from './ProfilePicker.vue';
@@ -313,6 +316,12 @@ watch([session, loadingOptions], () => {
     }, session.value!.hostId === deviceId ? 300 : AUTO_START_BACKUP_MS);
 });
 
+// ─── Ort des Spiels ───
+const gameLocation = ref<GameLocation | null>(null);
+const locationField = ref<InstanceType<typeof LocationField>>();
+const showLocation = computed(() => isFeatureOn('karte') && !loading.value && !starting.value && !enteringGame.value
+    && !!profileName.value && session.value?.hostId === deviceId);
+
 // Start: Lobby fuer sich beanspruchen (nur ein Handy legt das Spiel an), Live-Spiel anlegen, Code in die Lobby
 const startGame = async () => {
     const current = session.value;
@@ -325,7 +334,7 @@ const startGame = async () => {
         // Ein anderes Handy war schneller (oder jemand ist doch nicht bereit): nichts zu tun
         if (claimed !== 'applied') return;
         const base = option.kind === 'open' ? buildOpenMatch(current.players) : option.match;
-        const match = normalizeTeams({ ...base, ...(current.cupColors && { cupColors: current.cupColors }) });
+        const match = normalizeTeams({ ...base, ...(current.cupColors && { cupColors: current.cupColors }), ...(gameLocation.value && { location: gameLocation.value }) });
         // Liga/Cup: ein Team = ein Spieler
         const player = option.kind === 'open' ? Math.max(0, myPlayerIndex.value) : 0;
         try {

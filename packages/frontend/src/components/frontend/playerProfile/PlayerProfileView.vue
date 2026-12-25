@@ -31,6 +31,8 @@
 
         <PlayerProfileRecords :badges="profileData.badges"/>
 
+        <PlayerProfilePlaces v-if="isFeatureOn('karte')" :playerName="profileData.name"/>
+
         <PlayerProfileActivity v-if="profileData.firstGameTime" :matchHistory="profileData.allMatchHistory"/>
 
         <PlayerProfileKnechtCard v-if="profileData.knecht" :stats="profileData.knecht" :heatmap="profileData.knechtHeatmap"/>
@@ -87,6 +89,8 @@ import PlayerProfileDebtCard from './PlayerProfileDebtCard.vue';
 import PlayerProfileLeagueCard from './PlayerProfileLeagueCard.vue';
 import PlayerProfileAchievements from './PlayerProfileAchievements.vue';
 import PlayerProfileRecords from './PlayerProfileRecords.vue';
+import { isFeatureOn } from '@/util/featureFlags';
+import PlayerProfilePlaces from './PlayerProfilePlaces.vue';
 import PlayerProfileActivity from './PlayerProfileActivity.vue';
 import PlayerProfileKnechtCard from './PlayerProfileKnechtCard.vue';
 import PlayerProfileStats from './PlayerProfileStats.vue';

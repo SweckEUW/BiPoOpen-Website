@@ -129,6 +129,8 @@
                 :title="editingMatch ? 'Spiel bearbeiten' : 'Spiel eintragen'"
                 :subtitle="`League Cup · ${roundNames[drawerRoundIndex] ?? ''}`"
                 :initialSides="editSides"
+                :location="isFeatureOn('karte') ? (editingMatch ? 'edit' : 'detect') : undefined"
+                :initialLocation="editingMatch?.location"
                 :sideLabels="['Team 1', 'Team 2']"
                 :lockedNames="!editingMatch"
                 :allowDraw="false"
@@ -155,6 +157,7 @@ import { useToast } from 'primevue/usetoast';
 import Avatar from '@/components/shared/Avatar.vue';
 import MatchElement from '@/components/shared/MatchElement/MatchElement.vue';
 import GameEntryDrawer from '@/components/shared/GameEntry/GameEntryDrawer.vue';
+import { isFeatureOn } from '@/util/featureFlags';
 import CupPairingSelect from '@/components/frontend/league/cup/CupPairingSelect.vue';
 import LeagueTeamSelect from '@/components/frontend/league/LeagueTeamSelect.vue';
 import { applySidesToMatch, matchToSides, sidesToNewMatch, type GameEntrySide } from '@/components/shared/GameEntry/gameEntry';
@@ -353,10 +356,10 @@ const openEditGame = (match: Match) => {
     gameDrawerVisible.value = true;
 }
 
-const saveGame = async (sides: GameEntrySide[]) => {
+const saveGame = async (sides: GameEntrySide[], location?: GameLocation | null) => {
     const success = editingMatch.value
-        ? await updateLeagueGame(applySidesToMatch(editingMatch.value, sides))
-        : await addLeagueGame(sidesToNewMatch(sides, { season: leagueCup.value!.season, cupId: leagueCup.value!._id, cupRound: drawerRoundIndex.value }));
+        ? await updateLeagueGame(applySidesToMatch(editingMatch.value, sides, location))
+        : await addLeagueGame(sidesToNewMatch(sides, { season: leagueCup.value!.season, cupId: leagueCup.value!._id, cupRound: drawerRoundIndex.value, location: location ?? undefined }));
     await loadData();
     return success;
 }

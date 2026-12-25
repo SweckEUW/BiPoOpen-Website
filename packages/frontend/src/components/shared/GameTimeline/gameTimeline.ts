@@ -63,7 +63,7 @@ const getCalendarDate = (time: number) => {
 };
 
 // Abend eines Spiels: Spiele vor DAY_CUTOFF_HOURS Uhr zaehlen zum Vortag
-const getEveningDate = (time: number) => getCalendarDate(time - DAY_CUTOFF_HOURS * 3600 * 1000);
+export const getEveningDate = (time: number) => getCalendarDate(time - DAY_CUTOFF_HOURS * 3600 * 1000);
 
 // Personen eines Spiels (Liga-Teams ueber resolveParticipant auf ihren Spieler zurueckgefuehrt)
 const getPeople = (match: Match, resolveParticipant?: ResolveParticipant) =>

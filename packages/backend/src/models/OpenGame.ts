@@ -1,4 +1,5 @@
 import mongoose, { InferSchemaType, Schema } from 'mongoose';
+import { GameLocationSchema } from './GameLocation';
 
 export type IOpenGameModel = InferSchemaType<typeof MatchSchema>;
 
@@ -69,6 +70,7 @@ const MatchSchema = new Schema(
     referee: { type: String }, // Schiedsrichter, falls das Spiel im BiPo Knecht von einer dritten Person eingetragen wurde
     events: { type: [EventSchema], default: undefined },
     cupColors: { type: [String], default: undefined }, // BiPo Knecht: Becherfarbe je Team, falls getauscht
+    location: { type: GameLocationSchema, default: undefined }, // wo gespielt wurde, fehlt bei Altdaten
     turns: { type: [TurnSchema], default: [] }
   },
   { versionKey: false }

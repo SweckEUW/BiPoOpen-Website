@@ -37,6 +37,8 @@ export default defineConfig(({ command }) => {
           globPatterns: [
             '**/*.{html,js,css,woff2}'
           ],
+          // Kartenbibliothek (1 MB) erst laden, wenn jemand die Karte oeffnet
+          globIgnores: ['**/maplibre-gl-*'],
           // Seitenaufrufe liefert der Service Worker aus dem Precache (index.html, navigateFallback).
           // Neue Versionen kommen ueber das Update des Service Workers (src/util/pwaUpdate.ts).
           runtimeCaching: [

@@ -55,6 +55,7 @@
         :entry="useChooser ? (step === 'track' ? 'track' : 'result') : 'both'"
         :subtitle="subtitle"
         :initialSides="initialSides"
+        :location="isFeatureOn('karte') ? 'detect' : undefined"
         v-bind="MODE_PROPS[mode]"
         :save="save"
         eloPreview
@@ -279,24 +280,25 @@ const subtitle = computed(() => {
     return 'Offenes Spiel';
 });
 
-const saveGame = (sides: GameEntrySide[]) => {
-    const match = sidesToMatch(sides);
+const saveGame = (sides: GameEntrySide[], location?: GameLocation | null) => {
+    const match = sidesToMatch(sides, location);
     if (!match) return Promise.resolve(false);
     return mode.value === 'open' ? addOpenGame(match) : addLeagueGame(match);
 };
 
 // Spiel mit den gewaehlten Teams fuer den jeweiligen Spieltyp
-const sidesToMatch = (sides: GameEntrySide[]) => {
+const sidesToMatch = (sides: GameEntrySide[], gameLocation?: GameLocation | null) => {
+    const place = gameLocation ? { location: gameLocation } : {};
     if (mode.value === 'league')
-        return sidesToNewMatch(sides, { season: season.slug, league: league.value });
+        return sidesToNewMatch(sides, { season: season.slug, league: league.value, ...place });
 
     if (mode.value === 'cup') {
         const cup = leagueCup.value;
         if (!cup) return null;
-        return sidesToNewMatch(sides, { season: cup.season, cupId: cup._id, cupRound: cupRoundIndex.value });
+        return sidesToNewMatch(sides, { season: cup.season, cupId: cup._id, cupRound: cupRoundIndex.value, ...place });
     }
 
-    return sidesToNewMatch(sides);
+    return sidesToNewMatch(sides, place);
 };
 
 const resumeKnecht = () => {
@@ -305,8 +307,8 @@ const resumeKnecht = () => {
 };
 
 // Liga-Teams bringen ihr Logo mit, damit der Knecht es anzeigen kann
-const launch = (sides: GameEntrySide[]) => {
-    const match = sidesToMatch(sides);
+const launch = (sides: GameEntrySide[], location?: GameLocation | null) => {
+    const match = sidesToMatch(sides, location);
     if (!match) return;
     const withLogo = (team: Team, side: GameEntrySide): Team => {
         const leagueTeam = leagueTeams.value.find(entry => entry.name === side.players[0]?.name);
@@ -316,12 +318,12 @@ const launch = (sides: GameEntrySide[]) => {
     launchKnecht({ ...match, team1: withLogo(match.team1, sides[0]), team2: withLogo(match.team2, sides[1]) });
 };
 
-const save = async (sides: GameEntrySide[]) => {
+const save = async (sides: GameEntrySide[], location?: GameLocation | null) => {
     const names = sides.flatMap(side => side.players.map(player => player.name));
     // Erfolge vor dem Speichern, zum Vergleich danach. Ohne Daten gibt es eben keinen Hinweis.
     const badgesBefore = await getGameData().then(data => getUnlockedBadges(data, names)).catch(() => null);
 
-    const success = await saveGame(sides);
+    const success = await saveGame(sides, location);
     if (success) {
         // Erst den Cache leeren, damit die Seiten beim Neuladen frische Daten bekommen
         clearGameDataCache();

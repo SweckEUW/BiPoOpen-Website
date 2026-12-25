@@ -92,6 +92,9 @@
                 Teams auslosen
             </button>
 
+            <!-- Wo gespielt wird: Standort des Handys, laesst sich aendern -->
+            <LocationField v-if="location" ref="locationField" v-model="gameLocation" :detect="location === 'detect'" />
+
             <!-- Unmoeglicher Spielstand (z.B. 2 gegen 2 mit je 10 Treffern): Warnung, Speichern gesperrt -->
             <div v-if="isImpossible" class="ge-warning" role="alert">
                 <i class="pi pi-exclamation-triangle"></i>
@@ -135,8 +138,9 @@
 
             <!-- Tracken: gleicher Knopf wie beim Eintragen, startet den BiPo Knecht -->
             <div v-if="entry === 'track'" class="ge-footer">
-                <button type="button" class="ge-button ge-button-save" :disabled="!canLaunch" @click="onLaunch()">
-                    {{ canLaunch ? 'Spiel starten' : hasDuplicateNames ? 'Doppelt gewählt' : incompleteLabel }}
+                <button type="button" class="ge-button ge-button-save" :disabled="!canLaunch || loading" @click="onLaunch()">
+                    <i v-if="loading" class="pi pi-spin pi-spinner"></i>
+                    <template v-else>{{ canLaunch ? 'Spiel starten' : hasDuplicateNames ? 'Doppelt gewählt' : incompleteLabel }}</template>
                 </button>
             </div>
             <div v-else class="ge-footer">
@@ -162,6 +166,7 @@ import { requestBumpPermission } from '@/components/frontend/multiplayer/useBump
  * - #top: Inhalt ueber den Seiten (z.B. Pokal-Paarung), setzt die Seiten per setTeams
  * - lockedNames: Namen stehen fest (Turnier, Pokal), nur Treffer werden gewaehlt
  * - launch: Spiel stattdessen live im BiPo Knecht zaehlen
+ * - location: Feld fuer den Ort des Spiels, 'detect' ermittelt beim Oeffnen den Standort
  * - eloPreview: Elo-Wechsel unter den Seiten, nur fuer neue Spiele (bearbeitete sind schon eingerechnet)
  */
 import { computed, ref, watch } from 'vue';
@@ -176,6 +181,7 @@ import { ELO_START, getEloDeltas } from '@/components/frontend/worldRanking/eloR
 import { getPlayerForLeagueTeam } from '@/components/frontend/league/LeaguePlayersData';
 import GameEntryPlayerSearch from './GameEntryPlayerSearch.vue';
 import GameEntryScorePicker from './GameEntryScorePicker.vue';
+import LocationField from './LocationField.vue';
 import { createEmptySides, getScoreChances, getSideName, getSideScore, isImpossibleScore, type GameEntrySide } from './gameEntry';
 import { PUSH_SETTINGS_PATH, usePushNotifications } from '@/components/shared/usePushNotifications';
 import { isFeatureOn } from '@/util/featureFlags';
@@ -197,9 +203,11 @@ const props = withDefaults(defineProps<{
     incompleteLabel?: string;           // Button-Text, solange Namen fehlen
     avatarShape?: 'circle' | 'square';
     eloPreview?: boolean;
-    save: (sides: GameEntrySide[]) => Promise<boolean | void>;
+    location?: 'detect' | 'edit';       // Ort des Spiels: automatisch ermitteln (neu) oder nur bearbeiten
+    initialLocation?: GameLocation | null;
+    save: (sides: GameEntrySide[], location?: GameLocation | null) => Promise<boolean | void>;
     remove?: () => Promise<boolean | void>;
-    launch?: (sides: GameEntrySide[]) => void;
+    launch?: (sides: GameEntrySide[], location?: GameLocation | null) => void;
     // both: Treffer eintragen oder mit dem Knecht tracken; track: nur Teams waehlen, dann Knecht; result: nur Treffer
     entry?: 'both' | 'track' | 'result';
 }>(), {
@@ -225,6 +233,19 @@ watch([visible, () => props.initialSides], ([isVisible]) => {
     sides.value = props.initialSides ? JSON.parse(JSON.stringify(props.initialSides)) : createEmptySides();
     loadEloRatings();
 }, { immediate: true });
+
+// ─── Ort ───
+// Das Feld wird mit dem Drawer neu aufgebaut und ermittelt dann selbst den Standort.
+const gameLocation = ref<GameLocation | null>(null);
+const locationField = ref<InstanceType<typeof LocationField>>();
+watch(visible, (isVisible) => { if (isVisible) gameLocation.value = props.initialLocation ?? null; }, { immediate: true });
+
+// Laeuft die Ermittlung noch, kurz darauf warten. Ohne Ortsfeld undefined: ein gespeicherter Ort bleibt unveraendert
+const takeLocation = async () => {
+    if (!props.location) return undefined;
+    await locationField.value?.settle();
+    return gameLocation.value;
+};
 
 // ─── Spieler ───
 const allNames = computed(() => sides.value.flatMap(side => side.players.map(player => player.name.trim())).filter(name => name));
@@ -369,7 +390,7 @@ const onSave = () => {
     const result: GameEntrySide[] = JSON.parse(JSON.stringify(filledSides.value));
     const [name1, name2] = result.map(getSideName);
     const playerNames = allNames.value.map(name => getPlayerForLeagueTeam(name) ?? name);
-    runAction(() => props.save(result), `${name1} ${totals.value[0]} : ${totals.value[1]} ${name2}`, 'Spiel nicht gespeichert', () => takePushHint(playerNames));
+    runAction(async () => props.save(result, await takeLocation()), `${name1} ${totals.value[0]} : ${totals.value[1]} ${name2}`, 'Spiel nicht gespeichert', () => takePushHint(playerNames));
 }
 
 // Einmalig nach dem ersten selbst eingetragenen Spiel (nur neue Spiele, wie eloPreview): Push anbieten.
@@ -428,11 +449,13 @@ const onBump = () => {
     router.push({ path: '/Mitspielen', query: { anstossen: '1' } });
 };
 
-const onLaunch = () => {
-    if (!canLaunch.value || !props.launch) return;
+const onLaunch = async () => {
+    if (!canLaunch.value || !props.launch || loading.value) return;
     const result: GameEntrySide[] = JSON.parse(JSON.stringify(filledSides.value));
+    loading.value = true;
+    const place = await takeLocation().finally(() => { loading.value = false; });
     visible.value = false;
-    props.launch(result);
+    props.launch(result, place);
 }
 </script>
 
