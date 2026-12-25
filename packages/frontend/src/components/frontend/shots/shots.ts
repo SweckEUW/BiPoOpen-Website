@@ -1,8 +1,8 @@
 import axios from 'axios';
 import { isDemoMode } from '@/util/demoGames';
 
-// Offene Shots (je 3 Airballs eines Teams trinkt jede Person einen Shot). Im Knecht mit "Später" vertagt,
-// auf der Seite "Offene Shots" abgehakt. Im Demo-Modus (lokaler Entwicklungsserver) nur im Browser.
+// Shots (je 3 Airballs eines Teams trinkt jede Person einen Shot). Im Knecht gleich getrunken oder mit "Später"
+// vertagt und dann auf der Seite "Offene Shots" abgehakt. Im Demo-Modus (lokaler Entwicklungsserver) nur im Browser.
 
 export type Shot = {
     _id: string;
@@ -32,15 +32,15 @@ export const getShots = async (): Promise<Shot[]> => {
     return response.status === 200 ? response.data.shots as Shot[] : [];
 };
 
-export const addShots = async (shots: NewShot[]): Promise<boolean> => {
+export const addShots = async (shots: NewShot[], drunk = false): Promise<boolean> => {
     if (!shots.length) return true;
     if (isDemoMode) {
         const now = Date.now();
-        saveDemo([...loadDemo(), ...shots.map((shot, index) => ({ ...shot, _id: `demo-${now}-${index}`, reason: 'airball' as const, createdAt: now, drunkAt: null }))]);
+        saveDemo([...loadDemo(), ...shots.map((shot, index) => ({ ...shot, _id: `demo-${now}-${index}`, reason: 'airball' as const, createdAt: now, drunkAt: drunk ? now : null }))]);
         return true;
     }
     try {
-        const response = await axios.post('/shots/create', { shots });
+        const response = await axios.post('/shots/create', { shots, drunk });
         return response.status === 201;
     } catch {
         return false;

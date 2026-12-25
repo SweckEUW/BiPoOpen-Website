@@ -102,6 +102,7 @@ export const toRematch = (match: Match): Match => ({
     ...(match.league !== undefined && { league: match.league }),
     ...(match.cupId !== undefined && { cupId: match.cupId, cupRound: match.cupRound }),
     ...(match.cupColors && { cupColors: match.cupColors }),
+    ...(match.location && { location: match.location }),
 });
 
 // Wohin es nach dem Eintragen geht

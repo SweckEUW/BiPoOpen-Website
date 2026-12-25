@@ -136,7 +136,7 @@ const routes = [
 		name: 'Mitspielen',
 		component: () => import('@/components/frontend/multiplayer/_Multiplayer.vue'),
 		meta: {
-			title: 'Weck BiPo Knecht - Anstoßen',
+			title: 'Weck BiPo Knecht - Mehrere Handys',
 			description: 'Spiel starten'
 		}
 	},
@@ -169,6 +169,18 @@ const routes = [
 		meta: {
 			title: 'Weck BiPo Open - Spieler-Vergleich',
 			description: 'Zwei Spieler direkt vergleichen',
+			detailPage: true
+		}
+	},
+
+	// Karte aller Spielorte: /Karte?ort=Stammhaus oder /Karte?spiel=<id> oeffnet gleich einen Ort
+	{
+		path: '/Karte',
+		name: 'Karte',
+		component: () => import('@/components/frontend/places/_Places.vue'),
+		meta: {
+			title: 'Weck BiPo Open - Hier wird gespielt',
+			description: 'Karte aller Orte, an denen gespielt wird',
 			detailPage: true
 		}
 	},

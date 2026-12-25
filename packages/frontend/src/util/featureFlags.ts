@@ -32,12 +32,17 @@ export const FEATURES = {
     },
     anstossen: {
         title: 'Mehrere Handys & Anstoßen',
-        description: 'Jeder spielt mit seinem Handy: Lobby per Anstoßen oder PIN, Bereit, Beitreten zu laufenden Spielen. Dazu die neue „+ Spiel“-Auswahl (Anstoßen, Spiel tracken, Ergebnis eintragen).',
+        description: 'Jeder spielt mit seinem Handy: Lobby per Anstoßen oder PIN, Bereit, Beitreten zu laufenden Spielen. Einstieg im Formular „Spiel eintragen“.',
         release: '2.1.0',
     },
     shareOverlay: {
         title: 'Story-Overlay',
         description: 'Statistik eines Spiels als durchsichtiges Bild im Story-Format, zum Drüberlegen über ein eigenes Foto.',
+        release: '2.1.0',
+    },
+    karte: {
+        title: 'Karte & Standort',
+        description: 'Standort beim Eintragen, Karte „Hier wird gespielt“ mit Heatmap, Kachel auf der Startseite und „Lieblingsorte“ im Spielerprofil.',
         release: '2.1.0',
     },
 } satisfies Record<string, { title: string; description: string; release: string }>;

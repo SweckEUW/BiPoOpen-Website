@@ -5,7 +5,9 @@
          <!-- Kopfzeile: Spielart-Chip, Zeit und optionale Extras (z.B. Sieg/Niederlage) -->
          <div v-if="showHeader" class="mt-header">
             <span v-if="showChip" class="mt-chip" :class="`mt-chip--${resolvedGameType}`"><GlossaryWord :text="GAME_TYPE_LABELS[resolvedGameType]" /></span>
-            <span v-if="timeLabel || modeLabel" class="mt-date">{{ [timeLabel, modeLabel].filter(Boolean).join(' · ') }}</span>
+            <span v-if="timeLabel" class="mt-date">{{ timeLabel }}</span>
+            <!-- Ort: antippen oeffnet ihn auf der Karte -->
+            <router-link v-if="place" :to="{ path: '/Karte', query: { spiel: match._id } }" class="mt-place"><i class="pi pi-map-marker"></i>{{ place }}</router-link>
             <slot name="meta"/>
          </div>
 
@@ -41,6 +43,8 @@ import { useEloRatings } from '@/components/shared/useEloRatings';
 import { createFitTextGroup } from '@/components/shared/fitText';
 import { checkIfMatchFinished } from "@/util/tournamentMatchFunctions";
 import { formatGameClock, formatGameTime } from "@/util/util";
+import { getMatchLocation } from '@/components/frontend/places/places';
+import { isFeatureOn } from '@/util/featureFlags';
 import { withLeagueTeamLogos } from '@/components/frontend/league/LeaguePlayersData';
 
 // Seiten stellen nur ein, WAS angezeigt wird. Wie es aussieht (Logos, Elo, Zeitformat), entscheidet das Element,
@@ -108,13 +112,11 @@ const timeLabel = computed(() => {
    return props.timestamp === 'clock' ? formatGameClock(props.match.time) : formatGameTime(props.match.time);
 });
 
-// Offene Spiele gibt es als 1 gegen 1 und im Doppel: "2 gegen 2" neben der Zeit (Liga/Cup/Turnier sind immer Teams)
-const modeLabel = computed(() => {
-   if(resolvedGameType.value !== 'open' || !timeLabel.value || !props.match.team1 || !props.match.team2) return '';
-   return `${props.match.team1.players.length} gegen ${props.match.team2.players.length}`;
-});
+// Ort des Spiels. In kompakten Listen nur, wenn es dort ohnehin eine Kopfzeile gibt
+const hasMeta = computed(() => props.showChip || !!timeLabel.value || !!slots.meta);
+const place = computed(() => isFeatureOn('karte') && (hasMeta.value || !props.compact) ? getMatchLocation(props.match)?.name : undefined);
 
-const showHeader = computed(() => props.showChip || !!timeLabel.value || !!slots.meta);
+const showHeader = computed(() => hasMeta.value || !!place.value);
 const showEditButton = computed(() => props.isBackend && !!props.match.team1 && !!props.match.team2);
 
 const hasTurns = computed(() => !!props.match.turns && props.match.turns.length > 0);
@@ -188,6 +190,23 @@ let togglePlayersVisible = () => {
    color: var(--p-text-muted-color);
 }
 
+.mt-place{
+   display: inline-flex;
+   align-items: center;
+   gap: 4px;
+   min-width: 0;
+   font-size: clamp(12px, 3.1vw, 13px);
+   color: var(--p-text-muted-color);
+   text-decoration: none;
+   overflow-wrap: anywhere;
+}
+.mt-place:hover{
+   color: var(--bp-text-strong);
+}
+.mt-place .pi{
+   font-size: 12px;
+}
+
 /* Fusszeile */
 .mt-footer{
    display: flex;
@@ -232,6 +251,7 @@ let togglePlayersVisible = () => {
    font-size: 11px;
    line-height: 16px;
 }
+.Match--compact .mt-place,
 .Match--compact .mt-date{
    font-size: 11px;
 }

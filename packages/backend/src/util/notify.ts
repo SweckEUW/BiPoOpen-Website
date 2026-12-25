@@ -107,14 +107,21 @@ interface StoredSubscription {
     keys: { p256dh: string, auth: string };
 }
 
-export const sendToSubscription = async (subscription: StoredSubscription, payload: NotificationPayload) => {
+// Laenger als einen Tag offline: Ergebnis ist dann keine Neuigkeit mehr, der Push-Dienst verwirft es
+const PUSH_TTL_SECONDS = 60 * 60 * 24;
+
+/**
+ * urgency 'high' weckt Android auch im Stromsparmodus (Doze). Mit 'normal' darf der Push-Dienst die Nachricht
+ * zurueckhalten, bis das Handy wieder benutzt wird, teils viele Stunden.
+ */
+export const sendToSubscription = async (subscription: StoredSubscription, payload: NotificationPayload, urgency: 'normal' | 'high' = 'high') => {
     if (!ensureVapid()) return;
 
     try {
         await webpush.sendNotification(
             { endpoint: subscription.endpoint, keys: subscription.keys },
             JSON.stringify(payload),
-            { TTL: 60 * 60 * 24 }
+            { TTL: PUSH_TTL_SECONDS, urgency }
         );
     } catch (error: any) {
         // Subscription abgelaufen oder vom Nutzer entzogen
@@ -126,12 +133,12 @@ export const sendToSubscription = async (subscription: StoredSubscription, paylo
     }
 };
 
-// Release-Push: an alle, die "Updates" aktiviert haben (unabhaengig von gefolgten Spielern)
+// Release-Push: an alle, die "Updates" aktiviert haben (unabhaengig von gefolgten Spielern). Nicht eilig, daher urgency 'normal'
 export const notifyAll = async (category: NotificationCategory, payload: NotificationPayload) => {
     try {
         if (!ensureVapid()) return 0;
         const subscriptions = await PushSubscription.find({ [`preferences.${category}`]: { $ne: false } }).lean();
-        await Promise.allSettled(subscriptions.map((subscription) => sendToSubscription(subscription as StoredSubscription, payload)));
+        await Promise.allSettled(subscriptions.map((subscription) => sendToSubscription(subscription as StoredSubscription, payload, 'normal')));
         return subscriptions.length;
     } catch (error) {
         console.log('Notify error:', error);

@@ -32,14 +32,14 @@
             <input
                 v-model="code"
                 class="mc-code-input"
-                inputmode="numeric"
+                autocapitalize="characters"
                 autocomplete="off"
-                maxlength="4"
+                maxlength="5"
                 placeholder="PIN"
                 aria-label="PIN eingeben"
-                @input="code = code.replace(/\D/g, '').slice(0, 4)"
+                @input="code = cleanCode(code)"
             />
-            <button v-hint="'PIN aus der Lobby eines anderen Handys'" type="submit" class="mc-button mc-button--primary" :disabled="code.length !== 4 || busy">Beitreten</button>
+            <button v-hint="'PIN aus der Lobby oder dem laufenden Spiel eines anderen Handys'" type="submit" class="mc-button mc-button--primary" :disabled="!isCode(code) || busy">Beitreten</button>
         </form>
         <button v-hint="'Die anderen geben die PIN dieser Lobby ein'" type="button" class="mc-button mc-create" :disabled="busy" @click="$emit('create')">
             <i class="pi pi-plus"></i> Neue Lobby – PIN für die anderen anzeigen
@@ -55,6 +55,7 @@ import { TEAM_COLORS } from '../biPoKnecht/KnechtUtilFunctions';
 import Avatar from '@/components/shared/Avatar.vue';
 import BeerCup from './BeerCup.vue';
 import { useProfile } from './useProfile';
+import { cleanCode, isCode } from './multiplayerTypes';
 
 const props = defineProps<{
     bumpState: 'idle' | 'searching' | 'found' | 'none';
@@ -118,7 +119,7 @@ const text = computed(() => {
 });
 
 const submitCode = () => {
-    if (code.value.length === 4) emit('join', code.value);
+    if (isCode(code.value)) emit('join', code.value);
 };
 </script>
 

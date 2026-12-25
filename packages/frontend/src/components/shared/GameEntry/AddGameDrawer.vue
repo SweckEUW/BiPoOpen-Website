@@ -1,10 +1,17 @@
 <template>
-    <!-- Erst waehlen, was man vorhat (ab 2.1.0, vorher direkt das Formular) -->
-    <BottomSheet v-if="useChooser" v-model:visible="chooserVisible">
-        <template #header>
-            <div class="ag-title">Spiel<DevBadge feature="anstossen" /></div>
-        </template>
-        <div class="ag-choose">
+    <!-- Ein Formular fuer beides: Namen waehlen, dann Ergebnis eintragen oder mit dem BiPo Knecht tracken -->
+    <GameEntryDrawer
+        v-model:visible="addGameVisible"
+        :subtitle="subtitle"
+        :initialSides="initialSides"
+        :location="isFeatureOn('karte') ? 'detect' : undefined"
+        v-bind="MODE_PROPS[mode]"
+        :save="save"
+        eloPreview
+        :launch="launch"
+    >
+        <template #top="{ setTeams }">
+            <!-- Laufendes BiPo-Knecht-Spiel fortsetzen -->
             <button v-if="runningGameTitle" type="button" class="ag-knecht" @click="resumeKnecht">
                 <span class="ag-knecht-icon">🎯</span>
                 <span class="ag-knecht-text">
@@ -13,61 +20,12 @@
                 </span>
                 <span class="ag-knecht-action">Fortsetzen</span>
             </button>
+
             <button v-if="openLobby" type="button" class="ag-knecht" @click="resumeLobby">
                 <span class="ag-knecht-icon">🍻</span>
                 <span class="ag-knecht-text">
                     <span class="ag-knecht-title">Offene Lobby</span>
                     <span class="ag-knecht-subtitle" v-fit-text>PIN {{ openLobby }}</span>
-                </span>
-                <span class="ag-knecht-action">Fortsetzen</span>
-            </button>
-
-            <button type="button" class="ag-option" :class="{ 'ag-option--muted': !profileName }" @click="goBump">
-                <span class="ag-option-icon">🍻</span>
-                <span class="ag-option-text">
-                    <span class="ag-option-title">Anstoßen &amp; spielen<DevBadge feature="anstossen" /></span>
-                    <span class="ag-option-detail">{{ profileName ? 'Jeder mit eigenem Handy – per Anstoßen oder PIN' : 'Erst dein Profil wählen, dann anstoßen' }}</span>
-                </span>
-                <i class="pi pi-angle-right"></i>
-            </button>
-            <button type="button" class="ag-option" @click="step = 'track'">
-                <span class="ag-option-icon">🎯</span>
-                <span class="ag-option-text">
-                    <span class="ag-option-title">Spiel tracken</span>
-                    <span class="ag-option-detail">Ein Handy zählt jeden Wurf im BiPo Knecht</span>
-                </span>
-                <i class="pi pi-angle-right"></i>
-            </button>
-            <button type="button" class="ag-option" @click="step = 'result'">
-                <span class="ag-option-icon">✏️</span>
-                <span class="ag-option-text">
-                    <span class="ag-option-title">Ergebnis eintragen</span>
-                    <span class="ag-option-detail">Spiel ist schon vorbei – Treffer eintragen</span>
-                </span>
-                <i class="pi pi-angle-right"></i>
-            </button>
-        </div>
-    </BottomSheet>
-
-    <GameEntryDrawer
-        v-model:visible="entryVisible"
-        :title="entryTitle"
-        :entry="useChooser ? (step === 'track' ? 'track' : 'result') : 'both'"
-        :subtitle="subtitle"
-        :initialSides="initialSides"
-        v-bind="MODE_PROPS[mode]"
-        :save="save"
-        eloPreview
-        :launch="launch"
-    >
-        <template #top="{ setTeams }">
-            <button v-if="useChooser" type="button" class="ag-back" @click="step = 'choose'"><i class="pi pi-angle-left"></i> Andere Auswahl</button>
-            <!-- Laufendes BiPo-Knecht-Spiel fortsetzen -->
-            <button v-if="runningGameTitle && !useChooser" type="button" class="ag-knecht" @click="resumeKnecht">
-                <span class="ag-knecht-icon">🎯</span>
-                <span class="ag-knecht-text">
-                    <span class="ag-knecht-title">Laufendes Knecht-Spiel</span>
-                    <span class="ag-knecht-subtitle" v-fit-text>{{ runningGameTitle }}</span>
                 </span>
                 <span class="ag-knecht-action">Fortsetzen</span>
             </button>
@@ -114,6 +72,18 @@
         <template v-if="mode === 'league'" #player="{ player, excludedNames, setName }">
             <LeagueTeamSelect :modelValue="player.name" :teams="leagueTeams" :excludedNames="excludedNames" @update:modelValue="setName"/>
         </template>
+
+        <template #afterLaunch>
+            <!-- Mehrere Handys: die Teams waehlt man dort in der Lobby -->
+            <button v-if="isFeatureOn('anstossen')" type="button" class="ag-phones" @click="goConnect">
+                <span class="ag-phones-icon">📱</span>
+                <span class="ag-knecht-text">
+                    <span class="ag-phones-title">Mit mehreren Handys tracken<DevBadge feature="anstossen" /></span>
+                    <span class="ag-phones-subtitle">Handys verbinden oder per PIN beitreten</span>
+                </span>
+                <i class="pi pi-angle-right"></i>
+            </button>
+        </template>
     </GameEntryDrawer>
 
     <GameAwardSheet v-model:visible="awardVisible" :badges="awardBadges" :score="awardScore"/>
@@ -137,9 +107,7 @@ import { getUnlockedBadges } from '@/components/frontend/playerProfile/PlayerPro
 import { clearGameDataCache, getGameData } from '@/util/gameDataCache';
 import { useKnechtLaunch } from '@/components/frontend/biPoKnecht/useKnechtLaunch';
 import { runningGameTitle } from '@/components/frontend/biPoKnecht/knechtStorage';
-import BottomSheet from '@/components/shared/BottomSheet.vue';
 import { isFeatureOn } from '@/util/featureFlags';
-import { useProfile } from '@/components/frontend/multiplayer/useProfile';
 import { useMultiplayerSession } from '@/components/frontend/multiplayer/useMultiplayerSession';
 import { requestBumpPermission } from '@/components/frontend/multiplayer/useBump';
 import router from '@/router.js';
@@ -153,27 +121,13 @@ const MODE_PROPS = {
 };
 
 const { addGameVisible, pageContext, presetNames, notifyGameSaved } = useAddGame();
-const { profileName } = useProfile();
 
-// ─── Auswahl: anstossen, tracken oder Ergebnis eintragen (ab 2.1.0) ───
-const useChooser = computed(() => isFeatureOn('anstossen'));
-const step = ref<'choose' | 'track' | 'result'>('choose');
-const chooserVisible = computed({
-    get: () => addGameVisible.value && step.value === 'choose',
-    set: (visible) => { if (!visible) addGameVisible.value = false; },
-});
-const entryVisible = computed({
-    get: () => addGameVisible.value && (!useChooser.value || step.value !== 'choose'),
-    set: (visible) => { if (!visible) addGameVisible.value = false; },
-});
-const entryTitle = computed(() => !useChooser.value ? 'Spiel eintragen' : step.value === 'track' ? 'Spiel tracken' : 'Ergebnis eintragen');
-
-// Ohne Profil fragt die Anstoss-Seite zuerst danach
+// ─── Mehrere Handys ───
 // Offene Anstoss-Lobby (nur pruefen, ob es sie noch gibt)
 const { storedCode, checkStored } = useMultiplayerSession();
 const openLobby = ref<string | null>(null);
 watch(addGameVisible, async (isVisible) => {
-    if (!isVisible || !useChooser.value || !storedCode.value) { if (!storedCode.value) openLobby.value = null; return; }
+    if (!isVisible || !isFeatureOn('anstossen') || !storedCode.value) { if (!storedCode.value) openLobby.value = null; return; }
     openLobby.value = storedCode.value;
     openLobby.value = await checkStored();
 });
@@ -185,7 +139,8 @@ const resumeLobby = () => {
 
 // Antippen = Bestaetigung: der Sensor wird gleich freigeschaltet (iPhone fragt hier), die Seite lauscht sofort.
 // Eine offene Lobby gibt es oben extra ("Fortsetzen"), hier geht es immer mit einer neuen Suche los.
-const goBump = () => {
+// Ohne Profil fragt die Seite zuerst danach.
+const goConnect = () => {
     requestBumpPermission();
     addGameVisible.value = false;
     router.push({ path: '/Mitspielen', query: { anstossen: '1' } });
@@ -234,9 +189,6 @@ const loadData = () => {
 // Vorauswahl der angezeigten Seite, sonst offenes Spiel
 watch(addGameVisible, (isVisible) => {
     if (!isVisible) return;
-    // Vorbelegte Namen (z.B. offene Liga-Paarung): direkt zum Eintragen, sonst erst die Auswahl
-    step.value = presetNames.value ? 'result' : 'choose';
-
     const context = pageContext.value;
     mode.value = context && modeOptions.some(option => option.value === context.mode) ? context.mode : 'open';
     if (context?.league !== undefined && divisionOptions.some(option => option.value === context.league))
@@ -279,24 +231,25 @@ const subtitle = computed(() => {
     return 'Offenes Spiel';
 });
 
-const saveGame = (sides: GameEntrySide[]) => {
-    const match = sidesToMatch(sides);
+const saveGame = (sides: GameEntrySide[], location?: GameLocation | null) => {
+    const match = sidesToMatch(sides, location);
     if (!match) return Promise.resolve(false);
     return mode.value === 'open' ? addOpenGame(match) : addLeagueGame(match);
 };
 
 // Spiel mit den gewaehlten Teams fuer den jeweiligen Spieltyp
-const sidesToMatch = (sides: GameEntrySide[]) => {
+const sidesToMatch = (sides: GameEntrySide[], gameLocation?: GameLocation | null) => {
+    const place = gameLocation ? { location: gameLocation } : {};
     if (mode.value === 'league')
-        return sidesToNewMatch(sides, { season: season.slug, league: league.value });
+        return sidesToNewMatch(sides, { season: season.slug, league: league.value, ...place });
 
     if (mode.value === 'cup') {
         const cup = leagueCup.value;
         if (!cup) return null;
-        return sidesToNewMatch(sides, { season: cup.season, cupId: cup._id, cupRound: cupRoundIndex.value });
+        return sidesToNewMatch(sides, { season: cup.season, cupId: cup._id, cupRound: cupRoundIndex.value, ...place });
     }
 
-    return sidesToNewMatch(sides);
+    return sidesToNewMatch(sides, place);
 };
 
 const resumeKnecht = () => {
@@ -305,8 +258,8 @@ const resumeKnecht = () => {
 };
 
 // Liga-Teams bringen ihr Logo mit, damit der Knecht es anzeigen kann
-const launch = (sides: GameEntrySide[]) => {
-    const match = sidesToMatch(sides);
+const launch = (sides: GameEntrySide[], location?: GameLocation | null) => {
+    const match = sidesToMatch(sides, location);
     if (!match) return;
     const withLogo = (team: Team, side: GameEntrySide): Team => {
         const leagueTeam = leagueTeams.value.find(entry => entry.name === side.players[0]?.name);
@@ -316,12 +269,12 @@ const launch = (sides: GameEntrySide[]) => {
     launchKnecht({ ...match, team1: withLogo(match.team1, sides[0]), team2: withLogo(match.team2, sides[1]) });
 };
 
-const save = async (sides: GameEntrySide[]) => {
+const save = async (sides: GameEntrySide[], location?: GameLocation | null) => {
     const names = sides.flatMap(side => side.players.map(player => player.name));
     // Erfolge vor dem Speichern, zum Vergleich danach. Ohne Daten gibt es eben keinen Hinweis.
     const badgesBefore = await getGameData().then(data => getUnlockedBadges(data, names)).catch(() => null);
 
-    const success = await saveGame(sides);
+    const success = await saveGame(sides, location);
     if (success) {
         // Erst den Cache leeren, damit die Seiten beim Neuladen frische Daten bekommen
         clearGameDataCache();
@@ -374,69 +327,6 @@ const showNewAwards = async (badgesBefore: Map<string, PlayerBadge[]>, names: st
     text-align: center;
 }
 
-/* ─── Auswahl ─── */
-.ag-title{
-    font-size: 20px;
-    font-weight: 800;
-    color: var(--bp-text-strong);
-}
-.ag-choose{
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding-bottom: 8px;
-}
-.ag-option{
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    min-height: 72px;
-    padding: 12px 16px;
-    border: 1px solid var(--bp-border);
-    border-radius: 18px;
-    background: var(--bp-surface);
-    color: var(--bp-text-strong);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-}
-.ag-option--muted{
-    border-color: var(--bp-border);
-    background: var(--bp-fill-soft);
-    color: var(--bp-text-muted);
-}
-.ag-option--muted .ag-option-detail{ color: var(--bp-text-muted); }
-.ag-option-icon{ font-size: 26px; }
-.ag-option-text{
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-}
-.ag-option-title{
-    font-size: 17px;
-    font-weight: 800;
-}
-.ag-option-detail{
-    font-size: 13px;
-    color: var(--bp-text-secondary);
-}
-.ag-back{
-    align-self: flex-start;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 0;
-    border: none;
-    background: none;
-    color: var(--bp-text-secondary);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-}
-
 /* ─── BiPo Knecht ─── */
 .ag-knecht{
     display: flex;
@@ -450,6 +340,29 @@ const showNewAwards = async (badgesBefore: Map<string, PlayerBadge[]>, names: st
     font: inherit;
     text-align: left;
     cursor: pointer;
+}
+.ag-phones{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--bp-border);
+    border-radius: 16px;
+    background: var(--bp-surface);
+    color: var(--bp-text-strong);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.ag-phones-icon{ font-size: 22px; }
+.ag-phones-title{
+    font-size: 15px;
+    font-weight: 700;
+}
+.ag-phones .pi{ color: var(--bp-text-faint); }
+.ag-phones-subtitle{
+    font-size: 12px;
+    color: var(--bp-text-muted);
 }
 .ag-knecht-icon{
     font-size: 20px;

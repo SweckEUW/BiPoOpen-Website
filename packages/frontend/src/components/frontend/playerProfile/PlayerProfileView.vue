@@ -12,28 +12,22 @@
             <div class="min-w-0">
                 <h1 class="pp-hero-name">{{ profileData.name }}</h1>
                 <div class="pp-hero-meta">{{ heroMeta }}</div>
+                <PlayerProfileDebtChips :playerName="profileData.name"/>
             </div>
             <PlayerProfileFollowButton :playerName="profileData.name"/>
         </div>
-        <router-link :to="{ path: '/Vergleich', query: { a: profileData.name } }" class="pp-compare-link">
-            <i class="pi pi-arrow-right-arrow-left"></i> Mit anderem Spieler vergleichen
-        </router-link>
 
         <!-- Highlight: Rang, Elo und Verlauf in einer Karte -->
         <PlayerProfileEloCard v-if="profileData.elo" :elo="profileData.elo" :playerName="profileData.name"/>
 
-        <!-- Danach gleich die Schulden: offene Nackte Meilen und Shots -->
-        <PlayerProfileDebtCard :playerName="profileData.name"/>
-
         <PlayerProfileLeagueCard v-if="profileData.leagueStandings.length" :standings="profileData.leagueStandings"/>
 
-        <PlayerProfileAchievements v-if="profileData.badges.some(badge => badge.group !== 'record')" :badges="profileData.badges" :playerName="profileData.name"/>
+        <!-- Titel, Rekorde, Stellungen und Abzeichen: kurz zusammengefasst, alles im Drawer -->
+        <PlayerProfileAchievements :badges="profileData.badges" :formations="profileData.formations" :playerName="profileData.name"/>
 
-        <PlayerProfileRecords :badges="profileData.badges"/>
+        <PlayerProfilePlaces v-if="isFeatureOn('karte')" :playerName="profileData.name"/>
 
         <PlayerProfileActivity v-if="profileData.firstGameTime" :matchHistory="profileData.allMatchHistory"/>
-
-        <PlayerProfileKnechtCard v-if="profileData.knecht" :stats="profileData.knecht" :heatmap="profileData.knechtHeatmap"/>
 
         <!-- Statistik je Spielart -->
         <section class="pp-section">
@@ -75,6 +69,10 @@
         />
 
         <PlayerProfileHistory :matchHistory="profileData.matchHistory"/>
+
+        <router-link :to="{ path: '/Vergleich', query: { a: profileData.name } }" class="pp-compare-link">
+            <i class="pi pi-arrow-right-arrow-left"></i> Mit anderem Spieler vergleichen
+        </router-link>
     </div>
 </template>
 
@@ -83,12 +81,12 @@ import { computed, ref } from 'vue';
 import Select from 'primevue/select';
 import Avatar from '@/components/shared/Avatar.vue';
 import PlayerProfileEloCard from './PlayerProfileEloCard.vue';
-import PlayerProfileDebtCard from './PlayerProfileDebtCard.vue';
+import PlayerProfileDebtChips from './PlayerProfileDebtChips.vue';
 import PlayerProfileLeagueCard from './PlayerProfileLeagueCard.vue';
 import PlayerProfileAchievements from './PlayerProfileAchievements.vue';
-import PlayerProfileRecords from './PlayerProfileRecords.vue';
+import { isFeatureOn } from '@/util/featureFlags';
+import PlayerProfilePlaces from './PlayerProfilePlaces.vue';
 import PlayerProfileActivity from './PlayerProfileActivity.vue';
-import PlayerProfileKnechtCard from './PlayerProfileKnechtCard.vue';
 import PlayerProfileStats from './PlayerProfileStats.vue';
 import PlayerProfilePeers from './PlayerProfilePeers.vue';
 import PlayerProfileHistory from './PlayerProfileHistory.vue';
@@ -133,7 +131,7 @@ const heroMeta = computed(() => {
     justify-content: center;
     gap: 8px;
     min-height: 42px;
-    margin-bottom: 16px;
+    margin-top: 26px;
     border: 1.5px solid var(--bp-border);
     border-radius: 12px;
     background: var(--bp-surface);

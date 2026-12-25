@@ -1,6 +1,6 @@
 <template>
     <div class="MultiplayerPage">
-        <PageHeader title="Anstoßen" subtitle="Jeder spielt mit seinem eigenen Handy">
+        <PageHeader title="Mehrere Handys" subtitle="Jeder trägt seine Würfe selbst ein">
             <template #title-extra><DevBadge feature="anstossen" /></template>
             <template v-if="session" #actions>
                 <span class="mp-status" :class="{ 'mp-status--offline': offline }">
@@ -61,13 +61,16 @@
             @create="createLobby"
             @join="joinLobby"
         />
+
+        <!-- Der Host legt das Spiel an, also zaehlt sein Standort (nach dem v-else, sonst reisst die Kette ab) -->
+        <LocationField v-if="showLocation" ref="locationField" v-model="gameLocation" detect class="mp-location" />
     </div>
 </template>
 
 <script setup lang="ts">
 import DevBadge from '@/components/shared/DevBadge.vue';
 // Anstoss-Lobby: Handys aneinanderstossen (oder Code), Teams waehlen, Spieler ohne Handy dazunehmen, Spielart waehlen
-// (offen, Liga, Cup). Sind alle bereit, legt ein Handy das Live-Spiel an (wie "+ Spiel" → "Spiel tracken"); jedes
+// (offen, Liga, Cup). Sind alle bereit, legt ein Handy das Live-Spiel an (wie "+ Spiel" → "Mit dem BiPo Knecht tracken"); jedes
 // Handy der Lobby tritt dort als sein Spieler bei. Wer spaeter kommt, tritt mit dem Code bei (Lobby- oder Knecht-Code).
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -76,6 +79,7 @@ import { useGrayPage } from '@/components/shared/useGrayPage';
 import PageHeader from '@/components/shared/PageHeader.vue';
 import { TEAM_COLORS, normalizeTeams } from '../biPoKnecht/KnechtUtilFunctions';
 import { createLiveGame } from '../biPoKnecht/knechtLive';
+import LocationField from '@/components/shared/GameEntry/LocationField.vue';
 import { clearStoredGame, loadStoredGame, storeGame } from '../biPoKnecht/knechtStorage';
 import { isFeatureOn } from '@/util/featureFlags';
 import ProfilePicker from './ProfilePicker.vue';
@@ -87,7 +91,7 @@ import { pendingBumpPermission, useBump } from './useBump';
 import { useMultiplayerSession } from './useMultiplayerSession';
 import { buildOpenMatch, getGameOptions, type MpGameKind, type MpGameOption } from './multiplayerGameOptions';
 import { mpApi } from './multiplayerApi';
-import { MAX_PLAYERS_PER_TEAM, MpError, allReady, getTeamPlayers, unready, type MpSession } from './multiplayerTypes';
+import { MAX_PLAYERS_PER_TEAM, MpError, allReady, getTeamPlayers, isGameCode, unready, type MpSession } from './multiplayerTypes';
 
 useGrayPage();
 
@@ -170,7 +174,11 @@ const enterCode = async (code: string) => {
 };
 
 const createLobby = () => run(create, 'Lobby konnte nicht erstellt werden');
-const joinLobby = (code: string) => run(() => enterCode(code.replace(/\D/g, '')), 'Beitreten hat nicht geklappt');
+const joinLobby = (code: string) => {
+    // Ohne Lobby gestartetes Spiel: der Knecht fragt dort, wer man ist
+    if (isGameCode(code)) return router.push({ path: '/Knecht', query: { join: code } });
+    return run(() => enterCode(code), 'Beitreten hat nicht geklappt');
+};
 
 const leaveLobby = async () => {
     await leave();
@@ -190,7 +198,7 @@ const share = async () => {
     } catch { /* abgebrochen */ }
 };
 
-// "+ Spiel" → "Anstoßen": immer eine neue Suche. Eine noch offene alte Lobby wird verlassen
+// "+ Spiel" → "Mit mehreren Handys tracken": immer eine neue Suche. Eine noch offene alte Lobby wird verlassen
 // (sie wird dort extra mit "Fortsetzen" angeboten), ein laufendes Spiel bleibt im Knecht.
 const startFresh = route.query.anstossen === '1';
 const enterFromRoute = async () => {
@@ -313,6 +321,12 @@ watch([session, loadingOptions], () => {
     }, session.value!.hostId === deviceId ? 300 : AUTO_START_BACKUP_MS);
 });
 
+// ─── Ort des Spiels ───
+const gameLocation = ref<GameLocation | null>(null);
+const locationField = ref<InstanceType<typeof LocationField>>();
+const showLocation = computed(() => isFeatureOn('karte') && !loading.value && !starting.value && !enteringGame.value
+    && !!profileName.value && session.value?.hostId === deviceId);
+
 // Start: Lobby fuer sich beanspruchen (nur ein Handy legt das Spiel an), Live-Spiel anlegen, Code in die Lobby
 const startGame = async () => {
     const current = session.value;
@@ -325,7 +339,7 @@ const startGame = async () => {
         // Ein anderes Handy war schneller (oder jemand ist doch nicht bereit): nichts zu tun
         if (claimed !== 'applied') return;
         const base = option.kind === 'open' ? buildOpenMatch(current.players) : option.match;
-        const match = normalizeTeams({ ...base, ...(current.cupColors && { cupColors: current.cupColors }) });
+        const match = normalizeTeams({ ...base, ...(current.cupColors && { cupColors: current.cupColors }), ...(gameLocation.value && { location: gameLocation.value }) });
         // Liga/Cup: ein Team = ein Spieler
         const player = option.kind === 'open' ? Math.max(0, myPlayerIndex.value) : 0;
         try {

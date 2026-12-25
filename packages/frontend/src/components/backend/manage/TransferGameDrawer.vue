@@ -386,6 +386,7 @@ const buildMatch = (): Match => {
         _id: 'placeholder',
         time: source.time,
         referee: source.referee,
+        location: source.location,
         team1: toTeam(sides.value[0], source.team1),
         team2: toTeam(sides.value[1], source.team2),
     };

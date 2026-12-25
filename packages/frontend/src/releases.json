@@ -108,22 +108,23 @@
     },
     {
         "version": "2.1.0",
-        "date": "2026-11-15",
-        "title": "Live-Ticker & jeder mit eigenem Handy",
-        "draft": true,
+        "date": "2026-12-25",
+        "title": "BiPo Karte, Live-Ticker & Tracken mit mehreren Handys",
         "notes": [
-            "Laufende Knecht-Spiele live auf der Startseite mitverfolgen",
-            "Anstoßen wie mit dem Bier: Handys aneinanderstoßen, Teams wählen, alle drücken „Bereit“, jeder trägt seine Würfe selbst ein",
-            "Story-Overlay: Endstand, Spielverlauf und eigene Stats als durchsichtiges Bild über dein Foto legen"
+            "BiPo Karte: sehen, wo am meisten gespielt wird, Bestenliste je Ort. Der Standort wird beim Eintragen automatisch ermittelt, du kannst ihn ändern oder weglassen",
+            "Spielerprofil: neu gestaltet, mit neuen Rekorden und erstmals Stellungen aus dem BiPo Knecht zum Freischalten",
+            "Gentleman's Rule: Balls Back, Heaten Up und On Fire gelten jetzt auch beim Nachwerfen und stapeln sich",
+            "Live-Ticker: laufende Knecht-Spiele auf der Startseite Wurf für Wurf mitverfolgen",
+            "Mit mehreren Handys tracken: jeder trägt seine Würfe auf dem eigenen Handy ein. Zum Verbinden die Handys aneinanderstoßen oder per PIN oder Link beitreten, auch wenn das Spiel schon läuft"
         ],
         "details": [
-            "Spielverlauf live: jeder Wurf erscheint sofort",
-            "Weitere Handys kommen auch während des Spiels dazu, per Code oder Link, als Spieler oder ganzes Tischende",
-            "Spieler ohne eigenes Handy trägt ein Handy ihres Teams mit ein",
+            "Story-Overlay: Endstand, Spielverlauf und eigene Stats als durchsichtiges Bild über dein Foto legen",
             "Standard-Profil: wer auf diesem Handy spielt, oben rechts in der Kopfzeile",
-            "Eintragen und Abbrechen geht von jedem Handy, eingetragen wird nur einmal",
-            "Revanche mit denselben Handys, ohne neu zu verbinden",
-            "Pausierte oder liegen gebliebene Spiele verschwinden nach 15 Minuten aus dem Live-Ticker"
+            "Spielverlauf: Trefferquote beider Teams direkt unter dem Becherverlauf",
+            "Elo im Doppel: für beide Partner zählt der gleiche Neulingsfaktor, mehr Treffer kosten nie mehr Punkte. Alle Elo-Werte sind neu berechnet",
+            "Spiel eintragen: Ergebnis eintragen und mit dem BiPo Knecht tracken jetzt in einem Formular",
+            "BiPo Knecht: sofort getrunkene Shots werden jetzt auch auf der Webseite gespeichert",
+            "Startseite: BiPo Wrapped steht jetzt weiter unten"
         ]
     }
 ]

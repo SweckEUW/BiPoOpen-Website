@@ -201,6 +201,7 @@ const sections: Section[] = [
                 points: [
                     'Beide Bälle dürfen sofort noch einmal geworfen werden.',
                     'Ein Trickshot-Treffer zählt mit.',
+                    'Gilt auch bei der Gentleman\'s Rule und stapelt sich mit ihr.',
                 ],
             },
         ],
@@ -308,9 +309,12 @@ const sections: Section[] = [
                 key: 'Nachwerfen',
                 summary: 'nach dem letzten Becher des Gegners',
                 points: [
-                    'Beide Bälle werden abwechselnd geworfen (im 1 gegen 1 beide vom selben Spieler). Wer trifft, wirft in der nächsten Runde wieder, wer verfehlt, ist raus – dann wirft nur noch der andere.',
+                    'Beide Bälle werden abwechselnd geworfen (im 1 gegen 1 beide vom selben Spieler). Ein Treffer bringt einen weiteren Wurf. Wer keinen Wurf mehr offen hat, ist raus – dann wirft nur noch der andere.',
+                    'Balls-Back stapelt sich: Treffen beide Bälle einer Runde, bekommt jeder Ball zwei weitere Würfe – einen durch Balls-Back und einen durch die Gentleman\'s Rule. Auch wer beim ersten verfehlt, darf also noch einmal werfen.',
                     'Getroffene Becher werden abgeräumt, sobald beide Bälle der Runde geworfen sind (ist nur noch ein Ball übrig, nach jedem Wurf).',
-                    'Bombe, Bouncer und Trickshot zählen weiter. Kein Balls-Back, kein Heaten Up und kein On-Fire.',
+                    'Bombe, Bouncer und Trickshot zählen weiter, eine Bombe löst ebenfalls Balls-Back aus.',
+                    'Heaten Up und On-Fire gelten auch hier, laufende Serien gehen weiter (nicht im 1 gegen 1).',
+                    'Reihenfolge: erst On-Fire werfen, bis man verfehlt, dann der Wurf durch Balls-Back, zuletzt der Wurf durch die Gentleman\'s Rule. Die Treffer während On-Fire bringen keine zusätzlichen Würfe.',
                     'Beide Bälle im letzten Becher beim Nachwerfen = Sieg.',
                     'Fallen alle Becher, geht es in die Verlängerung.',
                 ],

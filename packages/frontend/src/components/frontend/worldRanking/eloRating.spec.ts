@@ -50,6 +50,13 @@ describe('Elo-Formel', () => {
         expect(getEloDeltas(sides, { winner: 0, scores: [10, 8], hits: [[5, 5], [8, 0]] })).toEqual([[9, 9], [-5, -14]]);
         expect(getEloDeltas(sides, { winner: 0, scores: [10, 8] })).toEqual([[9, 9], [-9, -9]]);
     });
+
+    it('Doppel: Partner teilen sich das Neulings-K, mehr Treffer kosten nie mehr Punkte', () => {
+        const sides = [[established(), established()], [{ rating: 1000, games: 0 }, established()]];
+        // K der Verlierer = (40 + 20) / 2 = 30, die Gegner behalten ihr normales K
+        expect(getEloDeltas(sides, { winner: 0, scores: [10, 8] })).toEqual([[9, 9], [-14, -14]]);
+        expect(getEloDeltas(sides, { winner: 0, scores: [10, 8], hits: [[5, 5], [5, 3]] })).toEqual([[9, 9], [-12, -16]]);
+    });
 });
 
 describe('Elo-Spiele', () => {

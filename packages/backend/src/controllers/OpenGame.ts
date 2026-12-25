@@ -2,9 +2,10 @@ import { NextFunction, Request, Response } from "express";
 import mongoose from "mongoose";
 import OpenGame from "../models/OpenGame";
 import { cardTeam, describeResult, gamePlayerNames, notify, playerProfilePath, pushEndpointOf, resultImageUrl } from "../util/notify";
+import { cleanLocation, withCleanLocation } from "../util/gameLocation";
 
 const createOpenGame = (req: Request, res: Response, next: NextFunction) => {
-    const { team1, team2, time, turns, endTime, referee, events, cupColors } = req.body;
+    const { team1, team2, time, turns, endTime, referee, events, cupColors, location } = req.body;
 
     const openGame = new OpenGame({
         _id: new mongoose.Types.ObjectId(),
@@ -15,6 +16,7 @@ const createOpenGame = (req: Request, res: Response, next: NextFunction) => {
         referee,
         events,
         cupColors,
+        location: cleanLocation(location),
         turns: turns || [] // Falls noch keine Runden vorhanden sind
     });
 
@@ -76,7 +78,7 @@ const updateOpenGame = (req: Request, res: Response, next: NextFunction) => {
     OpenGame.findById(openGameId)
         .then((openGame) => {
             if (openGame) {
-                openGame.set(req.body);
+                openGame.set(withCleanLocation(req.body));
 
                 openGame
                     .save({ validateBeforeSave: false})

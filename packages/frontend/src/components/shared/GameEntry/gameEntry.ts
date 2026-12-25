@@ -43,7 +43,7 @@ export const isImpossibleScore = (score1: number, score2: number): boolean => {
 // ─── Wahrscheinliche Treffer ───
 // Damit der ScorePicker naheliegende Werte groesser zeigt. Gespielt wird bis 10, die Verteilung
 // der Verlierer-Summen stammt aus ~1000 offenen und Liga-Spielen (Stand 11/2026).
-const WIN_SCORE = 10;
+export const WIN_SCORE = 10;
 const LOSER_TOTALS: Record<number, number> = { 9: 30, 8: 25, 7: 13, 6: 9, 5: 6, 4: 4, 3: 3, 2: 1, 1: 0.5, 0: 0.5 };
 const LOSER_TOTALS_SUM = Object.values(LOSER_TOTALS).reduce((sum, count) => sum + count, 0);
 
@@ -125,10 +125,12 @@ const toTeam = (side: GameEntrySide, baseTeam?: Team): Team => {
 };
 
 // Bestehendes Spiel mit den Werten aus dem Drawer (Kopie, das Original bleibt unveraendert).
-export const applySidesToMatch = (match: Match, sides: GameEntrySide[]): Match => ({
+// location: null entfernt den Ort, ohne Angabe bleibt er wie er ist.
+export const applySidesToMatch = (match: Match, sides: GameEntrySide[], location?: GameLocation | null): Match => ({
     ...JSON.parse(JSON.stringify(match)),
     team1: toTeam(sides[0], match.team1),
     team2: toTeam(sides[1], match.team2),
+    ...(location !== undefined && { location }),
 });
 
 // Neues Spiel, extra z.B. { season, league } oder { cupId, cupRound }.

@@ -105,7 +105,7 @@
                             <button type="button" class="kn-menu-button kn-shot-button" @click="postponeShot(shotTeam)">
                                 <i class="pi pi-clock"></i> Später
                             </button>
-                            <button type="button" class="kn-menu-button kn-menu-button--primary kn-shot-button" @click="confirmShot(shotTeam)">
+                            <button type="button" class="kn-menu-button kn-menu-button--primary kn-shot-button" @click="drinkShot(shotTeam)">
                                 <i class="pi pi-check"></i> Getrunken
                             </button>
                         </div>
@@ -741,17 +741,22 @@ const confirmShot = (teamIndex: number) => {
     try { localStorage.setItem(shotStorageKey(), JSON.stringify(shotsConfirmed.value)); } catch { /* egal */ }
 };
 
-// "Später": jede Person des Teams bekommt einen offenen Shot auf der Webseite
-const postponeShot = async (teamIndex: number) => {
-    const team = getTeam(game.match, teamIndex);
+// Jede Person des Teams bekommt einen Shot auf der Webseite: gleich getrunken oder offen ("Später")
+const saveShots = (teamIndex: number, drunk: boolean) => addShots(getTeam(game.match, teamIndex).players.map(player => ({
+    name: player.name,
+    teamName: getTeamName(game.match, teamIndex),
+    opponentName: getTeamName(game.match, 1 - teamIndex),
+    gameTime: game.match.time,
+})), drunk);
+
+const drinkShot = async (teamIndex: number) => {
     confirmShot(teamIndex);
-    const success = await addShots(team.players.map(player => ({
-        name: player.name,
-        teamName: getTeamName(game.match, teamIndex),
-        opponentName: getTeamName(game.match, 1 - teamIndex),
-        gameTime: game.match.time,
-    })));
-    toast.add(success
+    if (!await saveShots(teamIndex, true)) toast.add({ severity: 'error', summary: 'Getrunkener Shot konnte nicht gespeichert werden', life: 3500 });
+};
+
+const postponeShot = async (teamIndex: number) => {
+    confirmShot(teamIndex);
+    toast.add(await saveShots(teamIndex, false)
         ? { severity: 'info', summary: 'Shot auf die Liste „Offene Shots“ gesetzt', life: 2500 }
         : { severity: 'error', summary: 'Offener Shot konnte nicht gespeichert werden', life: 3500 });
 };

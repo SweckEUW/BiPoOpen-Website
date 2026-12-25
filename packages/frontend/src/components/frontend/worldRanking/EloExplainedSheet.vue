@@ -65,6 +65,7 @@
             <p class="ees-text">
                 Bis du in der Liste stehst, zählen deine Spiele mehr: das erste {{ formatFactor(ELO_K_NEWCOMER / ELO_K) }}-fach, danach von
                 Spiel zu Spiel weniger. So landest du schnell bei deiner echten Stärke. Deine Gegner bekommen ihre normalen Punkte.
+                Im Doppel gilt für dich und deinen Partner der Durchschnitt eurer Faktoren.
             </p>
         </div>
 
