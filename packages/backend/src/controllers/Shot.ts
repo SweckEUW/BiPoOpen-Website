@@ -10,12 +10,13 @@ const readAll = (req: Request, res: Response) => {
         .catch((error) => res.status(500).json({ error }));
 };
 
-// Mehrere Shots auf einmal (jede Person des Teams einer)
+// Mehrere Shots auf einmal (jede Person des Teams einer). drunk = true: im Knecht gleich getrunken
 const createShots = (req: Request, res: Response) => {
     const list = Array.isArray(req.body?.shots) ? req.body.shots : [];
     if (!list.length || list.length > MAX_SHOTS_PER_REQUEST) return res.status(400).json({ message: 'invalid shots' });
 
     const now = Date.now();
+    const drunkAt = req.body?.drunk === true ? now : null;
     const shots = list
         .filter((shot: { name?: unknown }) => typeof shot?.name === 'string' && shot.name.trim())
         .map((shot: { name: string; teamName?: string; opponentName?: string; gameTime?: number }) => ({
@@ -25,7 +26,7 @@ const createShots = (req: Request, res: Response) => {
             gameTime: typeof shot.gameTime === 'number' ? shot.gameTime : undefined,
             reason: 'airball',
             createdAt: now,
-            drunkAt: null,
+            drunkAt,
         }));
     if (!shots.length) return res.status(400).json({ message: 'invalid shots' });
 

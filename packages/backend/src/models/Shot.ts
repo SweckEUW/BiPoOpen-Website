@@ -1,7 +1,7 @@
 import mongoose, { InferSchemaType, Schema } from 'mongoose';
 
 // Offener Shot aus dem BiPo Knecht: je 3 Airballs eines Teams trinkt jede Person einen Shot.
-// Wird er nicht sofort getrunken ("Später"), landet er hier und kann auf der Webseite abgehakt werden.
+// Sofort getrunkene sind gleich abgehakt, mit "Später" vertagte kann man auf der Webseite abhaken.
 const ShotSchema = new Schema(
     {
         name: { type: String, required: true },         // wer trinken muss
