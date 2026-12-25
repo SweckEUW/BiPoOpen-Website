@@ -14,11 +14,8 @@
             <!-- Spiel waehlen -->
             <div v-if="!liveId" class="rc-card">
                 <h2 class="rc-title">Welches Spiel?</h2>
-                <button v-for="entry in gameList" :key="entry.id" type="button" class="rc-button" @click="choose(entry.id)">
-                    <span>{{ entry.teamNames[0] }} – {{ entry.teamNames[1] }}</span>
-                    <span class="rc-score">{{ entry.score[0] }}:{{ entry.score[1] }}<template v-if="entry.paused"> · Pausiert</template></span>
-                </button>
-                <p v-if="!gameList.length" class="rc-text">Gerade läuft kein Live-Spiel. Starte auf einem anderen Handy ein Spiel im BiPo Knecht, dann erscheint es nach dem Anwurf hier.</p>
+                <LiveGameCard v-for="entry in games" :key="entry.id" :game="entry" selectable @select="choose(entry.id)"/>
+                <p v-if="!games.length" class="rc-text">Gerade läuft kein Live-Spiel. Starte auf einem anderen Handy ein Spiel im BiPo Knecht, dann erscheint es nach dem Anwurf hier.</p>
             </div>
 
             <template v-else>
@@ -124,7 +121,7 @@ import PageHeader from '@/components/shared/PageHeader.vue';
 import { useGrayPage } from '@/components/shared/useGrayPage';
 import { isFeatureOn } from '@/util/featureFlags';
 import { getTeamName } from '../biPoKnecht/KnechtUtilFunctions';
-import { getLiveView } from '../live/liveView';
+import LiveGameCard from '../live/LiveGameCard.vue';
 import { useLiveGames } from '../live/useLiveGames';
 import { createRecordingLog } from './recordingLog';
 import { deleteRecording, downloadFile, downloadRecording, getFreeSpace, listRecordings, type SavedRecording } from './recordingStorage';
@@ -137,7 +134,6 @@ const enabled = isFeatureOn('aufnahme');
 
 const liveId = ref('');
 const { games } = useLiveGames(enabled);
-const gameList = computed(() => games.value.map(game => ({ ...getLiveView(game), id: game.id })));
 
 const leftTeam = ref<number | null>(null);
 const recordings = shallowRef<SavedRecording[]>([]);
@@ -417,10 +413,6 @@ onBeforeUnmount(() => {
 .rc-button:disabled{
     opacity: .5;
     cursor: default;
-}
-.rc-score{
-    color: var(--bp-text-muted);
-    font-variant-numeric: tabular-nums;
 }
 .rc-recording{
     display: flex;
