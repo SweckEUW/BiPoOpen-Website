@@ -8,7 +8,7 @@ export type RecordStanding = {
     own: number;            // eigener Wert (Summe, Bestwert oder Quote)
     count: number;          // Spiele bzw. Wuerfe hinter einer Quote
     record: number;         // aktueller Rekord
-    holder: string;         // aktueller Rekordhalter
+    holders: string[];      // aktuelle Rekordhalter, mehrere nur beim schnellsten Sieg im Doppel
     status: 'current' | 'former' | 'never';
     rank: number | null;    // Platz unter allen Spielern, null = noch nicht gewertet
     until: number | null;   // bei 'former': seit wann jemand anderes den Rekord haelt
@@ -58,7 +58,15 @@ const monthStr = (ts: number) => {
 const formatNumber = (value: number) => value.toLocaleString('de-DE', { maximumFractionDigits: 0 });
 
 // Quoten und halbe Treffer mit einer Nachkommastelle
-export const formatRecordNumber = (value: number) => value.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+export const formatRecordNumber = (value: number, unit?: string) => {
+    if (unit !== 'min') return value.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+    // Spieldauer in Sekunden: "4:53"
+    return value > 0 ? `${Math.floor(value / 60)}:${String(value % 60).padStart(2, '0')}` : '–';
+};
+
+// Listen und Chips zeigen nur kurze Einheiten: "62 %", "4:53 min"
+export const formatRecordValue = (value: number, unit: string) =>
+    `${formatRecordNumber(value, unit)}${value > 0 && unit === 'min' || unit === '%' ? ` ${unit}` : ''}`;
 
 // Erstes Spiel, ab dem der aufsummierte Wert die Schwelle erreicht
 const findCumulativeMatch = (chronological: MatchHistoryEntry[], count: number, getValue: (entry: MatchHistoryEntry) => number) => {
@@ -239,6 +247,7 @@ const RECORDS: { key: RecordKey; emoji: string; label: string; unit: string; not
     { key: 'most-games', emoji: '🎮', label: 'Meiste Spiele', unit: 'Spiele' },
     { key: 'best-winrate', emoji: '📈', label: 'Höchste Siegquote', unit: '%', note: `ab ${RECORD_MINIMUMS['best-winrate']} Spielen`, minimumUnit: 'Spiele' },
     { key: 'streak-record', emoji: '🔥', label: 'Längste Siegesserie', unit: 'Siege in Folge' },
+    { key: 'fastest-win', emoji: '⏱️', label: 'Schnellster Sieg', unit: 'min', note: 'mit dem BiPo Knecht' },
     { key: 'most-games-evening', emoji: '📅', label: 'Meiste Spiele', unit: 'Spiele', note: 'an einem Abend' },
     { key: 'miles-caused', emoji: '🍑', label: 'Meiste nackte Meilen verteilt', unit: 'Meilen' },
     { key: 'different-formations', emoji: '🧩', label: 'Meiste verschiedene Stellungen', unit: 'Stellungen' },
@@ -251,15 +260,15 @@ const RECORDS: { key: RecordKey; emoji: string; label: string; unit: string; not
 ];
 
 registerBadge(({ playerName, records }) => RECORDS.flatMap(({ key, emoji, label, unit, note, minimumUnit, negative }): PlayerBadge[] => {
-    const { own, count, record, holder, status, rank, until } = records[key];
+    const { own, count, record, holders, status, rank, until } = records[key];
     if (record <= 0) return [];
 
     // "11 Siege in Folge" -> kurz "11 in Folge"
     const shortUnit = unit.replace(/^(Siege|Niederlagen|Treffer) (?=in Folge)/, '');
     const caption = {
-        current: `${formatRecordNumber(own)} ${shortUnit}`,
-        former: `${formatRecordNumber(own)} · bis ${until ? monthStr(until) : '–'}`,
-        never: `${formatRecordNumber(own)} / ${formatRecordNumber(record)} ${shortUnit}`,
+        current: `${formatRecordNumber(own, unit)} ${shortUnit}`,
+        former: `${formatRecordNumber(own, unit)} · bis ${until ? monthStr(until) : '–'}`,
+        never: `${formatRecordNumber(own, unit)} / ${formatRecordNumber(record, unit)} ${shortUnit}`,
     }[status];
     const minimum = RECORD_MINIMUMS[key];
 
@@ -270,20 +279,20 @@ registerBadge(({ playerName, records }) => RECORDS.flatMap(({ key, emoji, label,
         emoji,
         label,
         caption,
-        description: `Rekord: ${holder} mit ${formatRecordNumber(record)} ${unit}`,
+        description: `Rekord: ${holders.join(' & ')} mit ${formatRecordNumber(record, unit)} ${unit}`,
         date: null,
         time: 0,
         locked: status !== 'current',
         former: status === 'former',
-        progress: status === 'never' ? { current: own, target: record } : undefined,
+        progress: status === 'never' && key !== 'fastest-win' ? { current: own, target: record } : undefined,
         record: {
-            own, best: record, holder, unit, rank, until, note, negative,
+            own, best: record, holders, unit, rank, until, note, negative,
             minimum: minimum && minimumUnit ? { count, target: minimum, unit: minimumUnit } : undefined,
         },
         award: {
             title: note ? `${label} (${note})` : label,
-            text: `${playerName} hält jetzt den Rekord mit ${formatRecordNumber(own)} ${unit}.`,
-            highlight: `${formatRecordNumber(own)} ${unit}`,
+            text: `${playerName} hält jetzt den Rekord mit ${formatRecordNumber(own, unit)} ${unit}.`,
+            highlight: `${formatRecordNumber(own, unit)} ${unit}`,
         },
     }];
 }));

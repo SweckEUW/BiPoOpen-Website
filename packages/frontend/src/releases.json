@@ -126,5 +126,22 @@
             "BiPo Knecht: sofort getrunkene Shots werden jetzt auch auf der Webseite gespeichert",
             "Startseite: BiPo Wrapped steht jetzt weiter unten"
         ]
+    },
+    {
+        "version": "2.2.0",
+        "date": "2026-12-25",
+        "title": "Spiel filmen & schnellster Sieg",
+        "draft": true,
+        "notes": [
+            "Spiel filmen: ein zweites Handy filmt das laufende Knecht-Spiel und speichert Video und Würfe zusammen, als Grundlage für die automatische Wurferkennung",
+            "Spielerprofil: neuer Rekord „Schnellster Sieg“ für Spiele mit dem BiPo Knecht",
+            "Liga, Weltrangliste und Nackte Meilen: Spiele sehen jetzt überall gleich aus und lassen sich mit Spielverlauf öffnen"
+        ],
+        "details": [
+            "Spiel filmen: Zoom, Belichtung und Fokus einstellbar, je nach Handy",
+            "Spiel filmen: Video und Würfe werden nach der Aufnahme automatisch heruntergeladen",
+            "Final Four: alle Spiele der Serie einzeln",
+            "Weltrangliste: letzte Spiele mit Elo-Änderung"
+        ]
     }
 ]

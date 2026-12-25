@@ -221,6 +221,18 @@ const routes = [
 		}
 	},
 
+	// Spiel filmen: Kamera-Handy auf dem Stativ, Video und Wuerfe aus dem Knecht fuer die Wurferkennung
+	{
+		path: '/Aufnahme',
+		name: 'Aufnahme',
+		component: () => import('@/components/frontend/recording/_Recording.vue'),
+		meta: {
+			title: 'Weck BiPo Open - Spiel filmen',
+			description: 'Knecht-Spiel mit dem Handy filmen',
+			detailPage: true
+		}
+	},
+
 	// Frontend - Tournament
 	{
 		path: '/:TournamentName',

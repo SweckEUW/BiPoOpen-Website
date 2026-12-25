@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LEAGUE_PLAYER_DATA } from '@/components/frontend/league/LeaguePlayersData';
-import { computeRecordHistory, getRecordValues, isRecordQualified } from './playerRecords';
+import { computeRecordHistory, getRecordRank, getRecordValues, isRecordQualified } from './playerRecords';
 
 const HOUR = 3600 * 1000;
 const START = new Date('2026-05-01T20:00:00').getTime();
@@ -87,7 +87,7 @@ describe('computeRecordHistory', () => {
             { name: 'Ben', matchHistory: results(50, 25) },
         ]);
         expect(history['best-winrate'].value).toBe(50);
-        expect(history['best-winrate'].reigns.map(reign => reign.holder)).toEqual(['Ben']);
+        expect(history['best-winrate'].reigns.map(reign => reign.holders)).toEqual([['Ben']]);
     });
 
     it('gibt die Siegquote weiter, wenn der Halter abrutscht', () => {
@@ -95,7 +95,7 @@ describe('computeRecordHistory', () => {
             { name: 'Anna', matchHistory: results(100, 50) },
             { name: 'Ben', matchHistory: results(50, 30) },
         ]);
-        expect(history['best-winrate'].reigns.map(reign => reign.holder)).toEqual(['Anna', 'Ben']);
+        expect(history['best-winrate'].reigns.map(reign => reign.holders)).toEqual([['Anna'], ['Ben']]);
         expect(history['best-winrate'].value).toBe(60);
     });
 
@@ -104,6 +104,35 @@ describe('computeRecordHistory', () => {
             { name: 'Anna', matchHistory: [entry(START, true, { hits: 12 })] },
             { name: 'Ben', matchHistory: [entry(START + HOUR, true, { hits: 12 })] },
         ]);
-        expect(history['most-hits-1v1'].reigns).toEqual([{ holder: 'Anna', from: START }]);
+        expect(history['most-hits-1v1'].reigns).toEqual([{ holders: ['Anna'], from: START }]);
+    });
+});
+
+describe('Schnellster Sieg', () => {
+    // Doppel Anna & Cleo gegen Ben & Dora, eine Entry je Spieler auf dasselbe Spiel
+    const game = (time: number, seconds: number, turns = [{}] as unknown as Turn[]) => {
+        const { match } = entry(time, true, {}, 2, turns);
+        Object.assign(match, { time, endTime: time + seconds * 1000 });
+        return (won: boolean) => entry(time, won, { match }, 2);
+    };
+
+    it('zaehlt nur Siege, die mit dem Knecht gezaehlt wurden', () => {
+        const fast = game(START, 300), slow = game(START + HOUR, 600), untracked = game(START + 2 * HOUR, 60, []);
+        expect(getRecordValues('Anna', [fast(true), slow(true), untracked(true)])['fastest-win'].value).toBe(300);
+        expect(getRecordValues('Ben', [fast(false), slow(true)])['fastest-win'].value).toBe(600);
+        expect(getRecordValues('Ben', [fast(false)])['fastest-win'].value).toBe(0);
+    });
+
+    it('gehoert beiden Siegern, bis jemand schneller gewinnt', () => {
+        const first = game(START, 600), slower = game(START + HOUR, 700), faster = game(START + 2 * HOUR, 300);
+        const record = computeRecordHistory([
+            { name: 'Anna', matchHistory: [first(true), slower(false), faster(true)] },
+            { name: 'Ben', matchHistory: [first(false), slower(true), faster(true)] },
+            { name: 'Cleo', matchHistory: [first(true), slower(false), faster(false)] },
+        ])['fastest-win'];
+        expect(record.value).toBe(300);
+        expect(record.reigns).toEqual([{ holders: ['Anna', 'Cleo'], from: START }, { holders: ['Anna', 'Ben'], from: START + 2 * HOUR }]);
+        expect(getRecordRank('fastest-win', { value: 600, count: 0 }, record, false)).toBe(3);
+        expect(getRecordRank('fastest-win', { value: 0, count: 0 }, record, false)).toBeNull();
     });
 });

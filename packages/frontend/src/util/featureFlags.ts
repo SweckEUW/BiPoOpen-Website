@@ -19,6 +19,7 @@ import { isDemoMode } from '@/util/demoGames';
 // push: false = Version wird veroeffentlicht (Neuigkeiten, Features frei), aber ohne Update-Push. Fehlt es, gibt es den Push.
 export type Release = { version: string; date: string; title: string; notes: string[]; details?: string[]; draft?: boolean; push?: boolean };
 
+// path: eigene Seite ohne Einstieg auf der Webseite, verlinkt nur unter /Entwickler
 export const FEATURES = {
     live: {
         title: 'Live-Ticker',
@@ -45,7 +46,13 @@ export const FEATURES = {
         description: 'Standort beim Eintragen, Karte „Hier wird gespielt“ mit Heatmap, Kachel auf der Startseite und „Lieblingsorte“ im Spielerprofil.',
         release: '2.1.0',
     },
-} satisfies Record<string, { title: string; description: string; release: string }>;
+    aufnahme: {
+        title: 'Spiel filmen',
+        description: 'Ein zweites Handy auf dem Stativ filmt das Knecht-Spiel. Video und Würfe werden zusammen gespeichert, als Trainingsdaten für die automatische Wurferkennung.',
+        path: '/Aufnahme',
+        release: '2.2.0',
+    },
+} satisfies Record<string, { title: string; description: string; release: string; path?: string }>;
 
 export type FeatureKey = keyof typeof FEATURES;
 

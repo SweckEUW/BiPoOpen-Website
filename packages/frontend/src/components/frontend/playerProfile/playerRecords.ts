@@ -10,9 +10,11 @@ import { getPlayerFormations } from './playerFormations';
 export const RECORD_KEYS = [
     'most-games', 'most-wins', 'most-hits', 'best-winrate', 'most-hits-1v1', 'most-hits-2v2', 'most-games-evening',
     'streak-record', 'loss-streak-record', 'knecht-accuracy', 'knecht-hit-streak', 'airball-rate', 'miles-caused', 'different-formations',
+    'fastest-win',
 ] as const;
 
-// Rekorde haelt immer genau ein Spieler: wer den Wert zuerst erreicht hat, bis ihn jemand uebertrifft.
+// Einen Rekord haelt, wer den Wert zuerst erreicht hat, bis ihn jemand uebertrifft: immer genau ein Spieler,
+// nur beim schnellsten Sieg alle Sieger des Spiels.
 export type RecordKey = typeof RECORD_KEYS[number];
 
 // Quoten zaehlen erst ab einer Mindestmenge und koennen auch wieder sinken
@@ -22,11 +24,15 @@ export const RECORD_MINIMUMS: Partial<Record<RecordKey, number>> = {
     'airball-rate': 100,     // Wuerfe
 };
 
+// Hier gewinnt der kleinere Wert, 0 = noch kein Wert
+const isBetter = (key: RecordKey, value: number, other: number) =>
+    key === 'fastest-win' ? value > 0 && (other <= 0 || value < other) : value > other;
+
 // count: Spiele bzw. Wuerfe hinter dem Wert, nur bei Rekorden mit Mindestmenge von Bedeutung
 export type RecordValue = { value: number; count: number };
 export type RecordValues = Record<RecordKey, RecordValue>;
 
-export type RecordReign = { holder: string; from: number };
+export type RecordReign = { holders: string[]; from: number };
 // values: aktuelle Werte aller Spieler, die gewertet werden (fuer die Platzierung)
 export type RecordHistory = { value: number; reigns: RecordReign[]; values: number[] };
 
@@ -57,7 +63,7 @@ export const createRecordTracker = (playerName: string) => {
     const formations = new Set<string>();
     const gamesByEvening = new Map<number, number>();
     const values = Object.fromEntries(RECORD_KEYS.map(key => [key, { value: 0, count: 0 }])) as RecordValues;
-    const raise = (key: RecordKey, value: number) => { values[key].value = Math.max(values[key].value, value); };
+    const raise = (key: RecordKey, value: number) => { if (isBetter(key, value, values[key].value)) values[key].value = value; };
 
     const add = ({ match, source, time, won, hits, hitsTracked }: MatchHistoryEntry) => {
         games++;
@@ -86,6 +92,9 @@ export const createRecordTracker = (playerName: string) => {
             getPlayerFormations([match], playerName).forEach(({ formation, count }) => { if (count) formations.add(formation.name); });
             values['different-formations'].value = formations.size;
         }
+
+        // Spieldauer in Sekunden: Anfang und Ende kennt nur der BiPo Knecht
+        if (won && match.turns?.length && match.time && match.endTime) raise('fastest-win', Math.floor((match.endTime - match.time) / 1000));
 
         // Serien und Abende nur ueber Spiele mit Zeitstempel
         if (time <= 0) return;
@@ -120,14 +129,25 @@ export const computeRecordHistory = (histories: { name: string; matchHistory: Ma
     const setHolder = (key: RecordKey, name: string, value: number, time: number) => {
         const record = records[key];
         record.value = value;
-        if (record.reigns.at(-1)?.holder !== name) record.reigns.push({ holder: name, from: time });
+        if (record.reigns.at(-1)?.holders[0] !== name) record.reigns.push({ holders: [name], from: time });
+    };
+
+    // Schnellster Sieg: im Doppel halten ihn beide Partner, deshalb beginnt mit jedem neuen Bestwert ein neuer Abschnitt
+    let fastestMatch: Match | null = null;
+    const updateFastestWin = (name: string, value: number, { match, time }: MatchHistoryEntry) => {
+        const record = records['fastest-win'];
+        if (isBetter('fastest-win', value, record.value)) {
+            record.value = value;
+            record.reigns.push({ holders: [name], from: time });
+            fastestMatch = match;
+        } else if (match === fastestMatch && value === record.value) record.reigns.at(-1)!.holders.push(name);
     };
 
     const rateKeys = RECORD_KEYS.filter(key => RECORD_MINIMUMS[key]);
-    const countKeys = RECORD_KEYS.filter(key => !RECORD_MINIMUMS[key]);
+    const countKeys = RECORD_KEYS.filter(key => !RECORD_MINIMUMS[key] && key !== 'fastest-win');
     const updateRates = (time: number) => rateKeys.forEach(key => {
         // Der Halter zuerst, damit er bei Gleichstand bleibt
-        const holder = records[key].reigns.at(-1)?.holder;
+        const holder = records[key].reigns.at(-1)?.holders[0];
         let best: { name: string; value: number } | null = holder ? { name: holder, value: trackers.get(holder)!.values[key].value } : null;
         trackers.forEach(({ values }, name) => {
             if (isRecordQualified(key, values[key]) && values[key].value > (best?.value ?? 0)) best = { name, value: values[key].value };
@@ -141,6 +161,7 @@ export const computeRecordHistory = (histories: { name: string; matchHistory: Ma
         countKeys.forEach(key => {
             if (values[key].value > records[key].value) setHolder(key, name, values[key].value, entry.time);
         });
+        updateFastestWin(name, values['fastest-win'].value, entry);
         // Quoten erst, wenn alle Spieler eines Spiels verrechnet sind, sonst wechselt der Rekord kurz hin und her
         if (events[index + 1]?.entry.time !== entry.time) updateRates(entry.time);
     });
@@ -158,5 +179,5 @@ export const computeRecordHistory = (histories: { name: string; matchHistory: Ma
 export const getRecordRank = (key: RecordKey, own: RecordValue, { values }: RecordHistory, isHolder: boolean): number | null => {
     if (isHolder) return 1;
     if (own.value <= 0 || !isRecordQualified(key, own)) return null;
-    return Math.max(2, values.filter(value => value > own.value).length + 1);
+    return Math.max(2, values.filter(value => isBetter(key, value, own.value)).length + 1);
 };

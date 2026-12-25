@@ -24,14 +24,14 @@
                 </button>
             </div>
 
-            <!-- Gehaltene Rekorde: die hat immer nur einer. Stellungen und Abzeichen stehen im Drawer -->
+            <!-- Gehaltene Rekorde: die hat immer nur einer, den schnellsten Sieg im Doppel beide Partner. Stellungen und Abzeichen stehen im Drawer -->
             <template v-if="heldRecords.length">
                 <div class="pp-sum-label">Deine Rekorde</div>
                 <div class="pp-sum-chips">
                     <button v-for="badge in heldRecords" :key="badge.id" type="button" class="pp-sum-chip" :class="{ 'is-negative': badge.record!.negative }" @click="open('records')">
                         <span aria-hidden="true">{{ badge.emoji }}</span>
                         <span>{{ badge.label }} <small v-if="badge.record!.note">{{ badge.record!.note }}</small></span>
-                        <b>{{ formatRecordNumber(badge.record!.own) }}{{ badge.record!.unit === '%' ? ' %' : '' }}</b>
+                        <b>{{ formatRecordValue(badge.record!.own, badge.record!.unit) }}</b>
                     </button>
                 </div>
             </template>
@@ -49,7 +49,7 @@
 import { computed, ref } from 'vue';
 import PlayerProfileAchievementsSheet from './PlayerProfileAchievementsSheet.vue';
 import { getAchievementCounts, getNegativeRecordBadges, getRecordBadges, type AchievementCount, type AchievementTab } from './achievements';
-import { formatRecordNumber } from './BadgeRegistry';
+import { formatRecordValue } from './BadgeRegistry';
 import type { PlayerFormation } from './playerFormations';
 
 const props = defineProps<{
