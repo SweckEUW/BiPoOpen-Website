@@ -71,6 +71,7 @@ type Round = {
     throwCount: number;
     ballCount: number;              // Baelle dieser Runde (im Nachwurf nur die noch lebenden)
     fixedOwners: number[] | null;   // Nachwurf ab Runde 2: wer welchen Ball wirft
+    throwsLeft: number[] | null;    // Nachwurf ab Runde 2: offene Wuerfe je Ball, diese Runde mitgezaehlt
 };
 
 export type KnechtState = {
@@ -135,9 +136,9 @@ const rackFromStanding = (standing: number[]): Rack => ({
 
 const enemyOf = (teamIndex: number) => 1 - teamIndex;
 
-const newRound = (ballsBack = false, fixedOwners: number[] | null = null): Round => ({
+const newRound = (ballsBack = false, fixedOwners: number[] | null = null, throwsLeft: number[] | null = null): Round => ({
     ballsDone: 0, owners: [], current: null, ballHits: [], landings: [], ballsBack, throwCount: 0,
-    ballCount: fixedOwners?.length ?? BALLS_PER_ROUND, fixedOwners,
+    ballCount: fixedOwners?.length ?? BALLS_PER_ROUND, fixedOwners, throwsLeft,
 });
 
 export const createInitialState = (config: KnechtConfig): KnechtState => ({
@@ -243,10 +244,9 @@ export const previewHit = (state: KnechtState, cup: number, bouncer = false, pla
 
 // Beschriftung eines normalen Treffers (ohne letzten Becher und ohne Bombe)
 const getHitType = (state: KnechtState, bouncer: boolean, player: number): Turn['type'] => {
-    if (state.nachwurfTeamIndex === null) {
-        if (isSecondBallFirstThrow(state) && state.round.ballHits[0]) return 'ballsback';
-        if (isOnFireEnabled(state, state.activeTeamIndex) && (state.streaks[state.activeTeamIndex][player] ?? 0) >= 2) return 'onfire';
-    }
+    // Balls Back und On Fire gelten auch im Nachwurf
+    if (isSecondBallFirstThrow(state) && state.round.ballHits[0]) return 'ballsback';
+    if (isOnFireEnabled(state, state.activeTeamIndex) && (state.streaks[state.activeTeamIndex][player] ?? 0) >= 2) return 'onfire';
     return bouncer ? 'bouncer' : 'hit';
 };
 
@@ -260,6 +260,19 @@ export const canReRack = (state: KnechtState): boolean => {
 };
 
 export const getBallNumber = (state: KnechtState) => Math.min(state.round.ballsDone + 1, state.round.ballCount);
+
+const isBallsBackRound = (round: Round) => round.ballHits.length === BALLS_PER_ROUND && round.ballHits.every(hit => hit);
+
+// Nachwurf: offene Wuerfe je Ball nach den bisherigen Wuerfen dieser Runde. Jeder Treffer bringt den Ball zurueck
+// (Gentleman's Rule), treffen beide Baelle einer Runde, kommt durch Balls Back je ein Wurf dazu.
+const getOpenThrows = (round: Round) => Array.from({ length: round.ballCount }, (_, ball) =>
+    (round.throwsLeft?.[ball] ?? 1) - (ball < round.ballsDone ? 1 : 0)
+    + (round.ballHits[ball] ? 1 : 0) + (isBallsBackRound(round) ? 1 : 0));
+
+// Offene Wuerfe des Teams im Nachwurf (fuer die Anzeige). Nach dem letzten Becher zaehlen nur noch die Baelle dieser Runde.
+export const getNachwurfThrowsLeft = (state: KnechtState) => state.decider
+    ? state.round.ballCount - state.round.ballsDone
+    : getOpenThrows(state.round).reduce((sum, count) => sum + count, 0);
 
 // ─── Punkte ───
 export const getPlayerPoints = (state: KnechtState): number[][] => {
@@ -326,14 +339,14 @@ const resetStreaks = (state: KnechtState) => {
     state.streaks = state.streaks.map(team => team.map(() => 0));
 };
 
-const startRound = (state: KnechtState, teamIndex: number, ballsBack = false, fixedOwners: number[] | null = null) => {
+const startRound = (state: KnechtState, teamIndex: number, ballsBack = false, fixedOwners: number[] | null = null, throwsLeft: number[] | null = null) => {
     commitPending(state);
     // Neuer Zug: die Baelle wechseln zum anderen Team (Balls Back und Nachwurf-Runden bleiben im Zug)
     const newTurn = state.activeTeamIndex !== teamIndex;
     // Serien laufen je Spieler ueber die Zuege weiter: sie enden erst mit einem eigenen Fehlwurf
     // (oder mit der Verlaengerung), nicht wenn das andere Team wirft
     state.activeTeamIndex = teamIndex;
-    state.round = newRound(ballsBack, fixedOwners);
+    state.round = newRound(ballsBack, fixedOwners, throwsLeft);
     state.decider = null;
     if (newTurn) moveLastCupToTip(state.racks[enemyOf(teamIndex)]);
 };
@@ -399,19 +412,25 @@ const endNachwurf = (state: KnechtState, time: number) => {
 const endRound = (state: KnechtState, time: number) => {
     const team = state.activeTeamIndex;
 
-    // Gentleman's Rule: wer getroffen hat, wirft in der naechsten Runde wieder (Becher werden dazwischen
-    // abgeraeumt), wer verfehlt hat, ist raus. Ohne lebenden Ball oder nach dem letzten Becher ist Schluss.
+    // Gentleman's Rule: jeder Treffer bringt einen weiteren Wurf, Balls Back stapelt je einen dazu (Becher werden
+    // zwischen den Runden abgeraeumt). Ohne offenen Wurf oder nach dem letzten Becher ist Schluss.
     if (state.nachwurfTeamIndex !== null) {
-        const alive = state.round.owners.filter((_, ball) => state.round.ballHits[ball]);
+        const { owners } = state.round;
+        const open = getOpenThrows(state.round);
+        const alive = owners.map((_, ball) => ball).filter(ball => open[ball] > 0);
         if (state.cleared[team] || !alive.length) return endNachwurf(state, time);
-        startRound(state, team, false, alive);
+        if (isBallsBackRound(state.round)) {
+            if (state.banner !== 'bomb') state.banner = 'ballsback';
+            state.events.push('ballsback');
+        }
+        startRound(state, team, false, alive.map(ball => owners[ball]), alive.map(ball => open[ball]));
         return;
     }
 
     // Alle Gegnerbecher getroffen -> Gentleman's Rule fuer den Gegner
     if (state.cleared[team]) return startNachwurf(state, enemyOf(team), time);
 
-    if (state.round.ballHits.length === BALLS_PER_ROUND && state.round.ballHits.every(hit => hit)) {
+    if (isBallsBackRound(state.round)) {
         if (state.banner !== 'bomb') state.banner = 'ballsback';
         state.events.push('ballsback');
         startRound(state, team, true);
@@ -519,15 +538,16 @@ const applyThrow = (state: KnechtState, action: Extract<KnechtAction, { type: 't
         state.decider = { teamIndex: team, cup };
     }
 
-    if (onFireEnabled && state.nachwurfTeamIndex === null) {
+    if (onFireEnabled) {
         if (streakBefore + 1 === 2) state.banner = 'heating-up';
         if (streakBefore + 1 >= 3) state.banner = 'on-fire';
         if (streakBefore + 1 >= 2) state.events.push(state.banner as 'heating-up' | 'on-fire');
     }
 
-    // Weiterwerfen nur bei On Fire (im Nachwurf kommt der Ball stattdessen in der naechsten Runde zurueck).
+    // Weiterwerfen nur bei On Fire, auch im Nachwurf: erst On Fire bis zum Fehlwurf, danach die offenen Wuerfe
+    // aus Balls Back und Gentleman's Rule (die On-Fire-Treffer selbst bringen keine weiteren).
     // Nach dem letzten Becher endet der Ball immer: den Doppeltreffer darf nur ein anderer Ball werfen.
-    const keepsThrowing = preview.type !== 'lastCup' && state.nachwurfTeamIndex === null && onFireEnabled && streakBefore + 1 >= 3;
+    const keepsThrowing = preview.type !== 'lastCup' && onFireEnabled && streakBefore + 1 >= 3;
     if (keepsThrowing && state.status === 'playing') {
         ball.lockedPlayer = action.player;
         return;

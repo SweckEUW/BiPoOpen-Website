@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-    replay, canReRack, getAllowedThrowers, getFinalPlayerPoints, getHittableCups, getPlayerPoints, getStandingCups, getTeamPoints, previewHit,
+    replay, canReRack, getAllowedThrowers, getFinalPlayerPoints, getHittableCups, getNachwurfThrowsLeft, getPlayerPoints, getStandingCups, getTeamPoints, previewHit,
     type KnechtAction, type KnechtConfig, type KnechtState,
 } from './knechtEngine';
 
@@ -239,7 +239,8 @@ describe('BiPo Knecht Regeln', () => {
         const state = play(SOLO, [...soloClearWithFirstBall(), miss(0), hit(0, 0), hit(0, 1), miss(0)]);
         expect(state.status).toBe('playing');
         expect(getAllowedThrowers(state)).toEqual([0]);
-        const end = play(SOLO, [...soloClearWithFirstBall(), miss(0), hit(0, 0), hit(0, 1), miss(0), hit(0, 2), miss(0)]);
+        // Beide getroffen: je zwei offene Wuerfe (Balls Back + Gentleman's Rule), hit(0, 2) bringt noch einen
+        const end = play(SOLO, [...soloClearWithFirstBall(), miss(0), hit(0, 0), hit(0, 1), miss(0), hit(0, 2), miss(0), miss(0), miss(0)]);
         expect(end.status).toBe('over');
         expect(end.winnerTeamIndex).toBe(0);
         expect(end.endReason).toBe('cleared');
@@ -263,6 +264,73 @@ describe('BiPo Knecht Regeln', () => {
         expect(getStandingCups(state.racks[1])).toEqual([0, 1, 2]);
         expect(state.reRacksLeft).toEqual([0, 0]);
         expect(state.banner).toBe('overtime');
+    });
+
+    it('stapelt Balls Back und Gentleman\'s Rule im Nachwurf', () => {
+        // Team 1 verliert alle eigenen Becher und wirft danach zu zweit nach
+        const config: KnechtConfig = { playerCounts: [1, 2], startTeamIndex: 0 };
+        const both: KnechtAction[] = [{ type: 'ownCup', team: 1, player: 0, cups: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], time: 0 }, hit(0, 0), hit(1, 1)];
+        const state = play(config, both);
+        expect(state.turns.at(-1)!.type).toBe('ballsback');
+        expect(state.banner).toBe('ballsback');
+        expect(state.events).toContain('ballsback');
+        expect(getNachwurfThrowsLeft(state)).toBe(4);
+
+        // Beide verfehlen den Balls-Back-Wurf: der Wurf aus der Gentleman's Rule bleibt
+        const second = play(config, [...both, miss(0), miss(1)]);
+        expect(second.status).toBe('playing');
+        expect(second.round.ballCount).toBe(2);
+        expect(play(config, [...both, miss(0), miss(1), miss(0), miss(1)]).status).toBe('over');
+
+        // Nochmal beide getroffen: je 1 offen + 2 neue
+        expect(getNachwurfThrowsLeft(play(config, [...both, hit(0, 2), hit(1, 3)]))).toBe(6);
+
+        // Nur Spieler 1 trifft: Spieler 0 hat noch einen, Spieler 1 noch zwei Wuerfe
+        const uneven = play(config, [...both, miss(0), hit(1, 2), miss(0), miss(1)]);
+        expect(getAllowedThrowers(uneven)).toEqual([1]);
+        expect(getNachwurfThrowsLeft(uneven)).toBe(1);
+        expect(play(config, [...both, miss(0), hit(1, 2), miss(0), miss(1), miss(1)]).status).toBe('over');
+    });
+
+    it('spielt im Nachwurf erst On Fire aus, dann Balls Back, dann die Gentleman\'s Rule', () => {
+        const config: KnechtConfig = { playerCounts: [1, 2], startTeamIndex: 0 };
+        const start: KnechtAction[] = [
+            { type: 'ownCup', team: 1, player: 0, cups: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], time: 0 },
+            hit(0, 0), miss(1),                     // Spieler 0 hat noch einen Wurf
+        ];
+        const heating = play(config, [...start, hit(0, 1)]);
+        expect(heating.banner).toBe('heating-up');
+
+        // Dritter Treffer in Folge: On Fire, derselbe Ball wirft bis zum Fehlwurf weiter
+        const fire = play(config, [...start, hit(0, 1), hit(0, 2), hit(0, 3)]);
+        expect(fire.turns.at(-1)!.type).toBe('onfire');
+        expect(fire.round.current?.lockedPlayer).toBe(0);
+        expect(getNachwurfThrowsLeft(fire)).toBe(2);   // laufender On-Fire-Wurf + Gentleman's Rule
+        const after = play(config, [...start, hit(0, 1), hit(0, 2), hit(0, 3), miss(0)]);
+        expect(after.status).toBe('playing');
+        expect(getNachwurfThrowsLeft(after)).toBe(1);
+
+        // Mit Balls Back: On Fire bis zum Fehlwurf, dann je Ball zwei Wuerfe
+        const both = [start[0], hit(0, 0), hit(1, 1), hit(0, 2), hit(1, 3), hit(0, 4), hit(0, 5), miss(0), hit(1, 6), miss(1)];
+        const stacked = play(config, both);
+        expect(stacked.events).toContain('ballsback');
+        // je Ball: 3 offen vor der Runde - 1 geworfen + 2 neue
+        expect(getNachwurfThrowsLeft(stacked)).toBe(8);
+        expect(stacked.round.current).toBeNull();
+    });
+
+    it('laesst nach dem letzten Becher im Nachwurf nur noch die Baelle dieser Runde zu, offene Wuerfe verfallen', () => {
+        const actions = [...soloClearWithFirstBall(), miss(0),
+            hit(0, 0), hit(0, 1), hit(0, 2), hit(0, 3), hit(0, 4), hit(0, 5), hit(0, 6), hit(0, 7, { bouncer: true, extraCups: [8] }), hit(0, 9)];
+        expect(getNachwurfThrowsLeft(play(SOLO, actions))).toBe(1);
+        expect(play(SOLO, [...actions, miss(0)]).overtimeCount).toBe(1);
+    });
+
+    it('loest im Nachwurf auch mit einer Bombe Balls Back aus', () => {
+        const state = play(SOLO, [...soloClearWithFirstBall(), miss(0), hit(0, 4), hit(0, 4, { extraCups: [5, 6] })]);
+        expect(state.banner).toBe('bomb');
+        expect(state.events).toEqual(['bomb', 'ballsback']);
+        expect(getNachwurfThrowsLeft(state)).toBe(4);
     });
 
     it('raeumt im Nachwurf die Becher ab, sobald beide Baelle geworfen sind', () => {

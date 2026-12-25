@@ -24,7 +24,7 @@ export const GLOSSARY = {
     reRack: { term: 'Re-Rack', text: 'Die restlichen Becher werden neu aufgestellt, 2× pro Team bei 3, 4 oder 6 Bechern.' },
     deathcup: { term: 'Deathcup', text: 'Treffer in einen alten, nicht ausgetrunkenen Becher: Das Spiel ist sofort verloren.' },
     letzterBecher: { term: 'Letzter Becher', text: 'Muss direkt getroffen werden. Danach darf das andere Team nachwerfen (Gentleman’s Rule).' },
-    gentleman: { term: 'Gentleman’s Rule / Nachwurf', text: 'Ist der letzte Becher gefallen, wirft das andere Team abwechselnd weiter, bis es verfehlt. Trifft es alle, geht es in die Verlängerung.' },
+    gentleman: { term: 'Gentleman’s Rule / Nachwurf', text: 'Ist der letzte Becher gefallen, wirft das andere Team abwechselnd weiter: Jeder Treffer bringt einen weiteren Wurf, Balls Back je Ball noch einen dazu. Trifft es alle, geht es in die Verlängerung.' },
     tableColumns: { term: 'Tabellenspalten', text: 'SP = Spiele · S = Siege · N = Niederlagen · DIFF = Trefferdifferenz · Trend = letzte 5 Spiele (S/N), neuestes rechts.' },
     knecht: { term: 'BiPo Knecht', text: 'Der digitale Schiri: Jeder Wurf wird live am Handy gezählt, das Ergebnis wird danach automatisch eingetragen.' },
     vergleich: { term: 'Spieler-Vergleich', text: 'Links der erste, rechts der zweite Spieler. Der bessere Wert ist farbig, der Balken zeigt das Verhältnis der beiden Werte.' },

@@ -7,7 +7,7 @@
         <div class="kn-players-header">
             <Avatar v-if="team.logo" :name="teamName" :avatarImage="team.logo" shape="square" class="kn-team-logo" />
             <span class="kn-team-name" v-fit-text>{{ teamName }}</span>
-            <span v-if="isActive" class="kn-turn-badge"><GlossaryWord v-if="turnBadge === 'Nachwurf'" term="gentleman">Nachwurf</GlossaryWord><template v-else>{{ turnBadge }}</template></span>
+            <span v-if="isActive" class="kn-turn-badge"><template v-if="turnBadge === 'Nachwurf'"><GlossaryWord term="gentleman">Nachwurf</GlossaryWord> · noch {{ nachwurfThrows }} {{ nachwurfThrows === 1 ? 'Wurf' : 'Würfe' }}</template><template v-else>{{ turnBadge }}</template></span>
             <!-- Airballs bis zum naechsten Shot -->
             <span v-if="airballsTowardsShot > 0" class="kn-shot-pill" v-hint="`${airballsTowardsShot} von 3 Airballs bis zum Shot`">🥃 {{ airballsTowardsShot }}/3</span>
             <!-- Serie auch sichtbar, wenn das Team gerade nicht wirft (Liste eingeklappt) -->
@@ -49,7 +49,7 @@ import { computed, ref, watch } from 'vue';
 import Avatar from '@/components/shared/Avatar.vue';
 import GlossaryWord from '@/components/shared/GlossaryWord.vue';
 import KnechtIcon from './KnechtIcon.vue';
-import { countAirballs, getBallNumber, getFinalPlayerPoints, getTeamPoints, isOnFireEnabled } from './knechtEngine';
+import { countAirballs, getBallNumber, getFinalPlayerPoints, getNachwurfThrowsLeft, getTeamPoints, isOnFireEnabled } from './knechtEngine';
 import { getTeamColor, formatPoints, getTeam, getTeamName } from './KnechtUtilFunctions';
 import type { BiPoKnechtGame } from './useBiPoKnecht';
 
@@ -67,6 +67,7 @@ const isActive = computed(() => props.game.isStarted.value && state.value.status
 const teamPoints = computed(() => getTeamPoints(state.value)[props.teamIndex]);
 const playerPoints = computed(() => getFinalPlayerPoints(state.value)[props.teamIndex]);
 
+const nachwurfThrows = computed(() => getNachwurfThrowsLeft(state.value));
 const turnBadge = computed(() => {
     if (state.value.nachwurfTeamIndex === props.teamIndex) return 'Nachwurf';
     // Letzter Becher getroffen, der Zug laeuft noch: der naechste Ball darf nur noch in diesen Becher (beide drin = Sofortsieg)
