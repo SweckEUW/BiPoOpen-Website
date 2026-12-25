@@ -20,6 +20,18 @@
             <MatchCupChart :match="match" :width="chartWidth" :fontFamily="chartFont" :live="live" interactive @select="openRow" />
         </div>
 
+        <!-- Trefferquote beider Teams, auch im 1 gegen 1 (dort gibt es keinen Reiter "Spieler") -->
+        <div v-if="teamAccuracy" class="mtl-accuracy">
+            <div v-for="side in teamAccuracy" :key="side.teamIndex" class="mtl-accuracy-side" :style="{ '--mtl-team-color': getTeamColor(match, side.teamIndex) }">
+                <b>{{ side.accuracy }} %</b>
+                <small>{{ side.hits }} von {{ side.throws }}</small>
+            </div>
+            <span class="mtl-accuracy-title">Trefferquote</span>
+            <div v-for="side in teamAccuracy" :key="`bar-${side.teamIndex}`" class="mtl-accuracy-bar" :style="{ '--mtl-team-color': getTeamColor(match, side.teamIndex) }" aria-hidden="true">
+                <span :style="{ width: `${side.accuracy}%` }"></span>
+            </div>
+        </div>
+
         <!-- Siegchance: aus Elo vor dem Spiel und Trefferquote im Spiel. Nur waehrend des Spiels,
              im fertigen Verlauf steht am Ende ohnehin 100 % : 0 % -->
         <div v-if="live && winLine" class="mtl-win">
@@ -380,6 +392,17 @@ const playerStats = computed(() => {
     return getTurnStats(props.match, turns.value, points);
 });
 
+// Trefferquote je Team, erst wenn ueberhaupt geworfen wurde
+const teamAccuracy = computed(() => {
+    const sides = [0, 1].map(teamIndex => {
+        const players = playerStats.value.filter(stat => stat.teamIndex === teamIndex);
+        const hits = players.reduce((sum, stat) => sum + stat.hits, 0);
+        const throws = players.reduce((sum, stat) => sum + stat.throws, 0);
+        return { teamIndex, hits, throws, accuracy: getAccuracy({ hits, throws }) };
+    });
+    return sides.some(side => side.throws) ? sides : null;
+});
+
 // Gleiche Regeln wie auf dem Spielende-Bildschirm, damit die Webseite dieselben Titel zeigt (erst nach dem Spiel)
 const awards = computed(() => props.live ? [] : getAwards(playerStats.value));
 
@@ -448,7 +471,7 @@ const winLine = computed(() => {
     };
 });
 
-// Story-Overlay (noch im Entwicklermodus): Elo-Aenderung je Spieler fuer die Spieler-Vorlage
+// Story-Overlay: Elo-Aenderung je Spieler fuer die Spieler-Vorlage
 const showShare = computed(() => !props.live && isFeatureOn('shareOverlay'));
 const shareOpen = ref(false);
 const eloDeltas = computed(() => Object.fromEntries(playerRows.value.flatMap(team => team.players)
@@ -553,6 +576,64 @@ onBeforeUnmount(() => resizeObserver?.disconnect());
 }
 .mtl-chart-caption{
     margin-left: auto;
+}
+/* ─── Trefferquote: Team 1 links, Team 2 rechts, Balken wachsen von der Mitte nach aussen ─── */
+.mtl-accuracy{
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: 6px 8px;
+}
+.mtl-accuracy-side{
+    display: flex;
+    grid-row: 1;
+    grid-column: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+
+    b {
+        font-size: 18px;
+        font-weight: 900;
+        color: var(--mtl-team-color);
+    }
+    small {
+        font-size: 12px;
+        color: var(--bp-text-muted);
+    }
+}
+.mtl-accuracy-side + .mtl-accuracy-side{
+    grid-column: 3;
+    align-items: flex-end;
+}
+.mtl-accuracy-title{
+    grid-row: 1;
+    grid-column: 2;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--bp-text-strong);
+}
+/* Beide Balken teilen sich die ganze Breite */
+.mtl-accuracy-bar{
+    display: flex;
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    width: calc(50% - 2px);
+    height: 6px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--bp-fill);
+
+    span {
+        border-radius: 3px;
+        background: var(--mtl-team-color);
+    }
+}
+.mtl-accuracy-bar + .mtl-accuracy-bar{
+    justify-content: flex-start;
+    justify-self: end;
 }
 /* ─── Siegchance ─── */
 .mtl-win{

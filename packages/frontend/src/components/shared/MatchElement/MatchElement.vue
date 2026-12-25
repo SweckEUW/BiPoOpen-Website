@@ -5,7 +5,7 @@
          <!-- Kopfzeile: Spielart-Chip, Zeit und optionale Extras (z.B. Sieg/Niederlage) -->
          <div v-if="showHeader" class="mt-header">
             <span v-if="showChip" class="mt-chip" :class="`mt-chip--${resolvedGameType}`"><GlossaryWord :text="GAME_TYPE_LABELS[resolvedGameType]" /></span>
-            <span v-if="timeLabel || modeLabel" class="mt-date">{{ [timeLabel, modeLabel].filter(Boolean).join(' · ') }}</span>
+            <span v-if="timeLabel" class="mt-date">{{ timeLabel }}</span>
             <!-- Ort: antippen oeffnet ihn auf der Karte -->
             <router-link v-if="place" :to="{ path: '/Karte', query: { spiel: match._id } }" class="mt-place"><i class="pi pi-map-marker"></i>{{ place }}</router-link>
             <slot name="meta"/>
@@ -110,12 +110,6 @@ const displayMatch = computed(() =>
 const timeLabel = computed(() => {
    if(!props.timestamp || !props.match.time) return '';
    return props.timestamp === 'clock' ? formatGameClock(props.match.time) : formatGameTime(props.match.time);
-});
-
-// Offene Spiele gibt es als 1 gegen 1 und im Doppel: "2 gegen 2" neben der Zeit (Liga/Cup/Turnier sind immer Teams)
-const modeLabel = computed(() => {
-   if(resolvedGameType.value !== 'open' || !timeLabel.value || !props.match.team1 || !props.match.team2) return '';
-   return `${props.match.team1.players.length} gegen ${props.match.team2.players.length}`;
 });
 
 // Ort des Spiels. In kompakten Listen nur, wenn es dort ohnehin eine Kopfzeile gibt
