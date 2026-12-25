@@ -7,13 +7,13 @@
                 <span class="pp-record-icon" aria-hidden="true">{{ badge.emoji }}</span>
                 <div class="pp-record-main">
                     <div class="pp-record-label">{{ badge.label }} <small v-if="badge.record!.note">{{ badge.record!.note }}</small></div>
-                    <div v-if="badge.locked" class="pp-record-holder">
-                        <Avatar :name="badge.record!.holder" class="pp-record-avatar"/>
-                        <span>{{ badge.record!.holder }}</span>
+                    <div v-if="badge.locked || badge.record!.holders.length > 1" class="pp-record-holder">
+                        <Avatar v-for="holder in badge.record!.holders" :key="holder" :name="holder" class="pp-record-avatar"/>
+                        <span>{{ badge.record!.holders.join(' & ') }}</span>
                     </div>
                 </div>
                 <div class="pp-record-value">
-                    <b>{{ withUnit(badge.record!.best, badge.record!.unit) }}</b>
+                    <b>{{ formatRecordValue(badge.record!.best, badge.record!.unit) }}</b>
                     <small v-if="!badge.locked"><span aria-hidden="true">{{ group.negative ? '🙈' : '👑' }}</span> dein Rekord</small>
                     <template v-else>
                         <small>{{ getOwnLine(badge) }}</small>
@@ -29,7 +29,7 @@
 import { computed } from 'vue';
 import Avatar from '@/components/shared/Avatar.vue';
 import { getNegativeRecordBadges, getRecordBadges, isBelowMinimum } from './achievements';
-import { formatRecordNumber } from './BadgeRegistry';
+import { formatRecordValue } from './BadgeRegistry';
 
 const props = defineProps<{ badges: PlayerBadge[] }>();
 
@@ -40,16 +40,15 @@ const groups = computed(() => [
 ].filter(group => group.records.length));
 
 const formatMonth = (time: number) => new Date(time).toLocaleDateString('de-DE', { month: '2-digit', year: '2-digit' });
-const withUnit = (value: number, unit: string) => `${formatRecordNumber(value)}${unit === '%' ? ' %' : ''}`;
 
 const getOwnLine = (badge: PlayerBadge) => {
     const { own, best, unit, rank, minimum } = badge.record!;
     // Noch kein einziges Spiel bzw. kein Wurf: keine Quote
     if (minimum && !minimum.count) return 'du: –';
-    if (isBelowMinimum(badge)) return `du: ${withUnit(own, unit)} · ${minimum!.count}/${minimum!.target} ${minimum!.unit}`;
+    if (isBelowMinimum(badge)) return `du: ${formatRecordValue(own, unit)} · ${minimum!.count}/${minimum!.target} ${minimum!.unit}`;
     // Gleich viel wie der Rekordhalter, der Rekord gehoert aber dem, der ihn zuerst erreicht hat
-    if (own === best) return `du: ${withUnit(own, unit)} · gleichauf`;
-    return `du: ${withUnit(own, unit)}${rank ? ` · Platz ${rank}` : ''}`;
+    if (own === best) return `du: ${formatRecordValue(own, unit)} · gleichauf`;
+    return `du: ${formatRecordValue(own, unit)}${rank ? ` · Platz ${rank}` : ''}`;
 };
 </script>
 

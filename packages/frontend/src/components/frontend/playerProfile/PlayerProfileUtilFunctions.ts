@@ -352,13 +352,13 @@ const getPlayerBadges = (data: GameData, playerName: string, matchHistory: Match
 
     const getStanding = (key: RecordKey): RecordStanding => {
         const { value, reigns: history } = reigns[key];
-        const lastOwnReign = history.map(reign => reign.holder).lastIndexOf(playerName);
+        const lastOwnReign = history.map(reign => reign.holders.includes(playerName)).lastIndexOf(true);
         const isCurrent = lastOwnReign >= 0 && lastOwnReign === history.length - 1;
         return {
             own: ownValues[key].value,
             count: ownValues[key].count,
             record: value,
-            holder: history[history.length - 1]?.holder ?? '',
+            holders: history[history.length - 1]?.holders ?? [],
             status: isCurrent ? 'current' : lastOwnReign >= 0 ? 'former' : 'never',
             rank: getRecordRank(key, ownValues[key], reigns[key], isCurrent),
             until: lastOwnReign >= 0 && !isCurrent ? history[lastOwnReign + 1].from : null,
@@ -493,7 +493,7 @@ export const toProfilePlayerName = normalizePlayerNameForList;
 export const getAllTimeRecords = (data: GameData) => {
     const records = getRecordReigns(data);
     return Object.fromEntries(Object.entries(records).map(([key, { value, reigns }]) =>
-        [key, { value, holder: reigns[reigns.length - 1]?.holder ?? '' }])) as Record<RecordKey, { value: number; holder: string }>;
+        [key, { value, holder: reigns[reigns.length - 1]?.holders.join(' & ') ?? '' }])) as Record<RecordKey, { value: number; holder: string }>;
 };
 
 export const PROFILE_GAME_TYPE_SOURCES: Record<'1v1' | '2v2', string[]> = {

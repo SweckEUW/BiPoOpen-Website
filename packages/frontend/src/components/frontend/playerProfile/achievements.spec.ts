@@ -7,7 +7,7 @@ const badge = (id: string, extra: Partial<PlayerBadge> = {}): PlayerBadge => ({
     id, group: 'milestone', icon: '', emoji: '', label: id, caption: '', description: '', date: null, time: 0, ...extra,
 });
 const record = (id: string, held: boolean, own = 1, best = 1, minimum?: { count: number; target: number; unit: string }) =>
-    badge(id, { group: 'record', locked: !held, record: { own, best, holder: 'X', unit: '', until: null, rank: null, minimum } });
+    badge(id, { group: 'record', locked: !held, record: { own, best, holders: ['X'], unit: '', until: null, rank: null, minimum } });
 const formations = (...counts: number[]) => KNECHT_FORMATIONS.map((formation, i) => ({ formation, count: counts[i] ?? 0 }));
 
 describe('Erfolge', () => {
