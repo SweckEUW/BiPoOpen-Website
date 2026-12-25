@@ -91,6 +91,7 @@ export type EloPlayerState = { rating: number; games: number };
 export type EloResult = { winner: 0 | 1; scores?: [number, number]; hits?: (number[] | undefined)[] };
 
 // Elo-Wechsel je Spieler, auch fuer die Vorschau beim Eintragen. Team-Rating = Durchschnitt der Spieler.
+// Partner teilen sich das durchschnittliche K, sonst verliert ein Neuling trotz mehr Treffern mehr als sein Partner.
 // Der Gewinner bekommt, was der Verlierer abgibt. Abweichen koennen nur Neulinge (hoeheres K) und Doppel (Treffer-Verteilung).
 export const getEloDeltas = (sides: EloPlayerState[][], { winner, scores, hits }: EloResult): number[][] => {
     const averages = sides.map(players => players.reduce((acc, player) => acc + player.rating, 0) / players.length);
@@ -101,8 +102,9 @@ export const getEloDeltas = (sides: EloPlayerState[][], { winner, scores, hits }
     return sides.map((players, sideIndex) => {
         const won = sideIndex === winner;
         const hitFactors = getEloHitFactors(hits?.[sideIndex], players.length, won);
-        return players.map((player, playerIndex) => {
-            const delta = Math.round(getPlayerK(player.games) * points * hitFactors[playerIndex]);
+        const sideK = players.reduce((acc, player) => acc + getPlayerK(player.games), 0) / players.length;
+        return hitFactors.map(hitFactor => {
+            const delta = Math.round(sideK * points * hitFactor);
             return won ? delta : -delta;
         });
     });
