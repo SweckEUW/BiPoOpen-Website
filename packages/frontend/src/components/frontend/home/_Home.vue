@@ -12,9 +12,6 @@
         <!-- Live-Ticker: laufende Knecht-Spiele (nur sichtbar, wenn eins laeuft) -->
         <HomeLiveGames v-if="isFeatureOn('live')" />
 
-        <!-- BiPo Wrapped: Jahresrueckblick, ab WRAPPED_START (wrapped.ts) -->
-        <HomeWrappedButton />
-
         <HomeHero
             :openGames="openGames"
             :leagueGames="leagueGames"
@@ -32,6 +29,9 @@
 
         <!-- Karte: wo gespielt wird -->
         <HomePlacesCard v-if="isFeatureOn('karte')" :openGames="openGames" :leagueGames="leagueGames" :loading="gamesLoading" />
+
+        <!-- BiPo Wrapped: Jahresrueckblick, ab WRAPPED_START (wrapped.ts) -->
+        <HomeWrappedButton />
 
         <HomePhotoMosaic />
     </div>
