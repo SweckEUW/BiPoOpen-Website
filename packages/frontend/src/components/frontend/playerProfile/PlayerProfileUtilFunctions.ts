@@ -2,7 +2,9 @@ import { getLeagueStandingsForPlayer, isCupGame } from "@/components/frontend/le
 import { checkIfMatchFinished, checkIfTeam1WonVsTeam2, getMatchScore } from "@/util/tournamentMatchFunctions";
 import { getBiPoOpenTournamentFallbackTime } from "@/util/bipoOpenTournamentMeta";
 import { GameData, getGameData } from "@/util/gameDataCache";
-import { calculateBadges, type RecordKey, type RecordStanding } from "./BadgeRegistry";
+import { calculateBadges, type RecordStanding } from "./BadgeRegistry";
+import { getPlayerFormations } from "./playerFormations";
+import { RECORD_KEYS, computeRecordHistory, getRecordRank, getRecordValues, type RecordKey } from "./playerRecords";
 import { getLeagueTeamForPlayer, getLeagueTeamsForPlayer, getPlayerForLeagueTeam } from "@/components/frontend/league/LeaguePlayersData";
 import { ELO_START, buildEloGames, computeElo, getEloHistory, getEloMatchChanges, getEloPlayerKey, getEloRanking, type EloPlayerState } from "@/components/frontend/worldRanking/eloRating";
 import { getKnechtCareerStats } from "@/components/frontend/biPoKnecht/knechtStats";
@@ -337,66 +339,28 @@ const summarizeHistory = (history: MatchHistoryEntry[], playerName: string, leag
 ////////////////////////
 // SPIELERUEBERGREIFEND //
 ////////////////////////
-// Rekordhalter im Zeitverlauf: alle Spiele aller Spieler chronologisch durchgehen.
-// Der Rekord wechselt nur, wenn jemand den Wert uebertrifft, bei Gleichstand bleibt er beim bisherigen Halter.
-type RecordReign = { holder: string; from: number };
-
-const getRecordReigns = memoize((data: GameData) => {
-    const events: { time: number; name: string; won: boolean; hits: number }[] = [];
-    getPlayerNamesFromData(data).names.forEach(name => {
-        buildPlayerHistory(data, name).matchHistory.forEach(({ time, won, hits }) => events.push({ time, name, won, hits }));
-    });
-    events.sort((a, b) => a.time - b.time);
-
-    const records = Object.fromEntries((['most-games', 'most-wins', 'most-hits', 'streak-record', 'loss-streak-record'] as RecordKey[])
-        .map(key => [key, { value: 0, reigns: [] as RecordReign[] }])) as Record<RecordKey, { value: number; reigns: RecordReign[] }>;
-
-    const update = (key: RecordKey, name: string, value: number, time: number) => {
-        const record = records[key];
-        if (value <= record.value) return;
-        record.value = value;
-        if (record.reigns[record.reigns.length - 1]?.holder !== name) record.reigns.push({ holder: name, from: time });
-    };
-
-    const players = new Map<string, { games: number; wins: number; hits: number; streak: number; losing: number }>();
-    events.forEach(({ time, name, won, hits }) => {
-        let player = players.get(name);
-        if (!player) players.set(name, player = { games: 0, wins: 0, hits: 0, streak: 0, losing: 0 });
-
-        player.games++;
-        if (won) player.wins++;
-        player.hits += hits;
-        update('most-games', name, player.games, time);
-        update('most-wins', name, player.wins, time);
-        update('most-hits', name, player.hits, time);
-
-        // Serien wie calculateStreaksFromResults nur ueber Spiele mit Zeitstempel
-        if (time <= 0) return;
-        player.streak = won ? player.streak + 1 : 0;
-        player.losing = won ? 0 : player.losing + 1;
-        update('streak-record', name, player.streak, time);
-        update('loss-streak-record', name, player.losing, time);
-    });
-
-    return records;
-});
+// Rekordhalter im Zeitverlauf, siehe playerRecords
+const getRecordReigns = memoize((data: GameData) => computeRecordHistory(getPlayerNamesFromData(data).names
+    .map(name => ({ name, matchHistory: buildPlayerHistory(data, name).matchHistory }))));
 
 const getPlayerBadges = (data: GameData, playerName: string, matchHistory: MatchHistoryEntry[]) => {
     const totalMatches = matchHistory.length;
     const totalWins = matchHistory.filter(m => m.won).length;
     const totalHits = matchHistory.reduce((a, m) => a + m.hits, 0);
-    const streaks = calculateStreaksFromResults(matchHistory);
+    const ownValues = getRecordValues(playerName, matchHistory);
     const reigns = getRecordReigns(data);
 
-    const getStanding = (key: RecordKey, own: number): RecordStanding => {
+    const getStanding = (key: RecordKey): RecordStanding => {
         const { value, reigns: history } = reigns[key];
         const lastOwnReign = history.map(reign => reign.holder).lastIndexOf(playerName);
         const isCurrent = lastOwnReign >= 0 && lastOwnReign === history.length - 1;
         return {
-            own,
+            own: ownValues[key].value,
+            count: ownValues[key].count,
             record: value,
             holder: history[history.length - 1]?.holder ?? '',
             status: isCurrent ? 'current' : lastOwnReign >= 0 ? 'former' : 'never',
+            rank: getRecordRank(key, ownValues[key], reigns[key], isCurrent),
             until: lastOwnReign >= 0 && !isCurrent ? history[lastOwnReign + 1].from : null,
         };
     };
@@ -409,13 +373,7 @@ const getPlayerBadges = (data: GameData, playerName: string, matchHistory: Match
         totalWins,
         totalHits,
         winrate: totalMatches > 0 ? Math.round((totalWins / totalMatches) * 100) : 0,
-        records: {
-            'most-games': getStanding('most-games', totalMatches),
-            'most-wins': getStanding('most-wins', totalWins),
-            'most-hits': getStanding('most-hits', totalHits),
-            'streak-record': getStanding('streak-record', streaks.best),
-            'loss-streak-record': getStanding('loss-streak-record', streaks.longestLosing),
-        },
+        records: Object.fromEntries(RECORD_KEYS.map(key => [key, getStanding(key)])) as Record<RecordKey, RecordStanding>,
     });
 };
 
@@ -519,6 +477,7 @@ export const buildPlayerProfileData = (data: GameData, playerName: string, trend
         elo: getPlayerElo(data, playerName),
         ...summarizeHistory(filteredHistory, playerName, leagueTeam),
         badges: matchHistory.length ? getPlayerBadges(data, playerName, matchHistory) : [],
+        formations: getPlayerFormations([...data.openGames, ...data.leagueGames], playerName),
         knecht: getKnechtCareerStats([...data.openGames, ...data.leagueGames], playerName),
         knechtHeatmap: getPlayerCupHeatmap([...data.openGames, ...data.leagueGames], playerName),
     };

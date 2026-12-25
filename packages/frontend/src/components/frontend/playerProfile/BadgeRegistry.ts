@@ -2,15 +2,15 @@ import { checkIfTeam1WonVsTeam2, checkIfMatchFinished } from "@/util/tournamentM
 import { getDivisionResult } from "@/components/frontend/league/LeagueUtilFunctions";
 import { LEAGUE_SEASONS } from "@/components/frontend/league/LeagueSeasonsData";
 import type { GameData } from "@/util/gameDataCache";
-
-// Rekorde haelt immer genau ein Spieler: wer den Wert zuerst erreicht hat, bis ihn jemand uebertrifft.
-export type RecordKey = 'most-games' | 'most-wins' | 'most-hits' | 'streak-record' | 'loss-streak-record';
+import { RECORD_MINIMUMS, type RecordKey } from "./playerRecords";
 
 export type RecordStanding = {
-    own: number;            // eigener Wert (Summe bzw. laengste Serie)
+    own: number;            // eigener Wert (Summe, Bestwert oder Quote)
+    count: number;          // Spiele bzw. Wuerfe hinter einer Quote
     record: number;         // aktueller Rekord
     holder: string;         // aktueller Rekordhalter
     status: 'current' | 'former' | 'never';
+    rank: number | null;    // Platz unter allen Spielern, null = noch nicht gewertet
     until: number | null;   // bei 'former': seit wann jemand anderes den Rekord haelt
 };
 
@@ -57,6 +57,9 @@ const monthStr = (ts: number) => {
 // Ganze Zahlen, auch bei halben Treffern in den Daten
 const formatNumber = (value: number) => value.toLocaleString('de-DE', { maximumFractionDigits: 0 });
 
+// Quoten und halbe Treffer mit einer Nachkommastelle
+export const formatRecordNumber = (value: number) => value.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+
 // Erstes Spiel, ab dem der aufsummierte Wert die Schwelle erreicht
 const findCumulativeMatch = (chronological: MatchHistoryEntry[], count: number, getValue: (entry: MatchHistoryEntry) => number) => {
     let sum = 0;
@@ -74,6 +77,7 @@ const getTierBadges = (
     playerName: string,
     tier: string,
     icon: string,
+    emoji: string,
     value: number,
     steps: TierStep[],
     unit: string,
@@ -90,6 +94,7 @@ const getTierBadges = (
                 group: 'milestone',
                 tier,
                 icon,
+                emoji,
                 label: amount,
                 caption: match ? shortDateStr(match.time) : '',
                 description: `${step.label}: ${amount} ${verb}`,
@@ -106,6 +111,7 @@ const getTierBadges = (
             group: 'milestone',
             tier,
             icon,
+            emoji,
             label: `${formatNumber(next.count)} ${unit}`,
             caption: `${formatNumber(value)} / ${formatNumber(next.count)}`,
             description: `${next.label}: ${formatNumber(next.count)} ${unit} ${verb}`,
@@ -194,60 +200,90 @@ const getTitleWins = (data: GameData) => {
 
 // ─── Default Badge Registrations ──────────────────────────────────────────────
 
-// Titel: Turniersiege und Liga-Meisterschaften
-registerBadge(({ data, playerName }) => getTitleWins(data)
-    .filter(win => win.playerNames.includes(playerName))
-    .map(win => ({
-        id: win.id,
-        group: 'title',
-        icon: 'emoji_events',
-        label: win.label,
-        caption: win.caption,
-        description: win.description,
-        date: win.id === 'tournament-win-2021' ? null : dateStr(win.time),
-        time: win.time,
-        award: { title: win.label, text: `${playerName} ist ${win.caption}.`, highlight: win.caption },
-    })));
-
-// Rekorde
-const RECORDS: { key: RecordKey; label: string; unit: string; onlyIfHeld?: boolean }[] = [
-    { key: 'most-games', label: 'Meiste Spiele', unit: 'Spiele' },
-    { key: 'most-wins', label: 'Meiste Siege', unit: 'Siege' },
-    { key: 'most-hits', label: 'Meiste Treffer', unit: 'Treffer' },
-    { key: 'streak-record', label: 'Längste Serie', unit: 'Siege in Folge' },
-    // Negativ-Rekord: nur zeigen, wenn man ihn hat oder hatte
-    { key: 'loss-streak-record', label: 'Längste Pleite', unit: 'Niederlagen in Folge', onlyIfHeld: true },
+const OPEN_TITLES = [
+    { id: 'tournament-win-open', label: 'BiPo Open', description: 'Ein BiPo Open gewinnen' },
+    { id: 'league-win-open', label: 'BiPo League', description: 'Eine Saison der BiPo League gewinnen' },
+    { id: 'allstar-win-open', label: 'All-Star Turnier', description: 'Ein All-Star Turnier gewinnen' },
 ];
 
-registerBadge(({ playerName, records }) => RECORDS.flatMap(({ key, label, unit, onlyIfHeld }): PlayerBadge[] => {
-    const { own, record, holder, status, until } = records[key];
-    if (record <= 0 || (onlyIfHeld && status === 'never')) return [];
+// Titel: Turniersiege und Liga-Meisterschaften
+registerBadge(({ data, playerName }) => {
+    const won: PlayerBadge[] = getTitleWins(data)
+        .filter(win => win.playerNames.includes(playerName))
+        .map(win => ({
+            id: win.id,
+            group: 'title',
+            icon: 'emoji_events',
+            emoji: '🏆',
+            label: win.label,
+            caption: win.caption,
+            description: win.description,
+            date: win.id === 'tournament-win-2021' ? null : dateStr(win.time),
+            time: win.time,
+            award: { title: win.label, text: `${playerName} ist ${win.caption}.`, highlight: win.caption },
+        }));
+
+    // Titel, die der Spieler noch nie geholt hat: gesperrt
+    const open: PlayerBadge[] = OPEN_TITLES
+        .filter(({ label }) => !won.some(badge => badge.label === label))
+        .map(({ id, label, description }) => ({
+            id, group: 'title', icon: 'emoji_events', emoji: '🏆', label, caption: 'Noch kein Titel', description, date: null, time: 0, locked: true,
+        }));
+    return [...won, ...open];
+});
+
+// Rekorde, Reihenfolge wie in der Liste im Profil
+// negative: Negativ-Rekord, steht im Profil rot unter den anderen
+// note: Zusatz hinter dem Namen, minimumUnit: was bis zur Mindestmenge (RECORD_MINIMUMS) noch fehlt
+const RECORDS: { key: RecordKey; emoji: string; label: string; unit: string; note?: string; minimumUnit?: string; negative?: boolean }[] = [
+    { key: 'most-games', emoji: '🎮', label: 'Meiste Spiele', unit: 'Spiele' },
+    { key: 'best-winrate', emoji: '📈', label: 'Höchste Siegquote', unit: '%', note: `ab ${RECORD_MINIMUMS['best-winrate']} Spielen`, minimumUnit: 'Spiele' },
+    { key: 'streak-record', emoji: '🔥', label: 'Längste Siegesserie', unit: 'Siege in Folge' },
+    { key: 'most-games-evening', emoji: '📅', label: 'Meiste Spiele', unit: 'Spiele', note: 'an einem Abend' },
+    { key: 'miles-caused', emoji: '🍑', label: 'Meiste nackte Meilen verteilt', unit: 'Meilen' },
+    { key: 'different-formations', emoji: '🧩', label: 'Meiste verschiedene Stellungen', unit: 'Stellungen' },
+    { key: 'knecht-accuracy', emoji: '🎯', label: 'Höchste Trefferquote', unit: '%', note: `ab ${RECORD_MINIMUMS['knecht-accuracy']} Würfen`, minimumUnit: 'Würfe' },
+    { key: 'knecht-hit-streak', emoji: '⚡', label: 'Längste Trefferserie', unit: 'Treffer in Folge' },
+    { key: 'most-hits-2v2', emoji: '🍻', label: 'Meiste Treffer im 2v2', unit: 'Treffer', note: 'in einem Spiel' },
+    { key: 'most-hits-1v1', emoji: '💥', label: 'Meiste Treffer im 1v1', unit: 'Treffer', note: 'in einem Spiel' },
+    { key: 'airball-rate', emoji: '💨', label: 'Höchste Airballquote', unit: '%', note: `ab ${RECORD_MINIMUMS['airball-rate']} Würfen`, minimumUnit: 'Würfe', negative: true },
+    { key: 'loss-streak-record', emoji: '💀', label: 'Längste Niederlagenserie', unit: 'Niederlagen in Folge', negative: true },
+];
+
+registerBadge(({ playerName, records }) => RECORDS.flatMap(({ key, emoji, label, unit, note, minimumUnit, negative }): PlayerBadge[] => {
+    const { own, count, record, holder, status, rank, until } = records[key];
+    if (record <= 0) return [];
 
     // "11 Siege in Folge" -> kurz "11 in Folge"
-    const shortUnit = unit.replace(/^(Siege|Niederlagen) /, '');
+    const shortUnit = unit.replace(/^(Siege|Niederlagen|Treffer) (?=in Folge)/, '');
     const caption = {
-        current: `${formatNumber(own)} ${shortUnit}`,
-        former: `${formatNumber(own)} · bis ${until ? monthStr(until) : '–'}`,
-        never: `${formatNumber(own)} / ${formatNumber(record)} ${shortUnit}`,
+        current: `${formatRecordNumber(own)} ${shortUnit}`,
+        former: `${formatRecordNumber(own)} · bis ${until ? monthStr(until) : '–'}`,
+        never: `${formatRecordNumber(own)} / ${formatRecordNumber(record)} ${shortUnit}`,
     }[status];
+    const minimum = RECORD_MINIMUMS[key];
 
     return [{
         id: key,
         group: 'record',
         icon: 'military_tech',
+        emoji,
         label,
         caption,
-        description: `Rekord: ${holder} mit ${formatNumber(record)} ${unit}`,
+        description: `Rekord: ${holder} mit ${formatRecordNumber(record)} ${unit}`,
         date: null,
         time: 0,
         locked: status !== 'current',
         former: status === 'former',
         progress: status === 'never' ? { current: own, target: record } : undefined,
-        record: { own, best: record, holder, unit, until },
+        record: {
+            own, best: record, holder, unit, rank, until, note, negative,
+            minimum: minimum && minimumUnit ? { count, target: minimum, unit: minimumUnit } : undefined,
+        },
         award: {
-            title: label,
-            text: `${playerName} hält jetzt den Rekord mit ${formatNumber(own)} ${unit}.`,
-            highlight: `${formatNumber(own)} ${unit}`,
+            title: note ? `${label} (${note})` : label,
+            text: `${playerName} hält jetzt den Rekord mit ${formatRecordNumber(own)} ${unit}.`,
+            highlight: `${formatRecordNumber(own)} ${unit}`,
         },
     }];
 }));
@@ -255,8 +291,8 @@ registerBadge(({ playerName, records }) => RECORDS.flatMap(({ key, label, unit, 
 // Siegquote (mind. 20 Spiele)
 registerBadge(({ playerName, totalMatches, winrate }) => {
     const steps = [
-        { value: 60, icon: 'trending_up' },
-        { value: 75, icon: 'rocket_launch' },
+        { value: 60, icon: 'trending_up', emoji: '📈' },
+        { value: 75, icon: 'rocket_launch', emoji: '🚀' },
     ];
     const reached = (value: number) => totalMatches >= 20 && winrate >= value;
 
@@ -265,6 +301,7 @@ registerBadge(({ playerName, totalMatches, winrate }) => {
         group: 'performance',
         tier: 'winrate',
         icon: step.icon,
+        emoji: step.emoji,
         label: `Über ${step.value} %`,
         caption: 'Siegquote',
         description: `Siegquote über ${step.value} % (mind. 20 Spiele)`,
@@ -284,6 +321,7 @@ registerBadge(({ playerName, totalMatches, winrate }) => {
             group: 'performance',
             tier: 'winrate',
             icon: next.icon,
+            emoji: next.emoji,
             label: `Über ${next.value} %`,
             caption: `${winrate} / ${next.value} %`,
             description: `Siegquote über ${next.value} % (mind. 20 Spiele)`,
@@ -303,6 +341,7 @@ registerBadge(({ playerName, chronological }) => {
         id: 'shutout',
         group: 'performance',
         icon: 'shield',
+        emoji: '🧹',
         label: 'Zu Null',
         caption: shutout ? `${shutout.ownScore} : 0` : 'ein 10 : 0',
         description: 'Ein Spiel gewonnen, ohne dass der Gegner einen Becher getroffen hat',
@@ -316,7 +355,7 @@ registerBadge(({ playerName, chronological }) => {
 });
 
 // Spiele-Meilensteine
-registerBadge(({ playerName, chronological, totalMatches }) => getTierBadges(playerName, 'matches', 'star', totalMatches, [
+registerBadge(({ playerName, chronological, totalMatches }) => getTierBadges(playerName, 'matches', 'star', '⭐', totalMatches, [
     { count: 100, label: 'Stammgast' },
     { count: 200, label: 'Veteran' },
     { count: 300, label: 'Legende' },
@@ -324,13 +363,13 @@ registerBadge(({ playerName, chronological, totalMatches }) => getTierBadges(pla
 ], 'Spiele', 'absolviert', count => chronological[count - 1] ?? null));
 
 // Sieg-Meilensteine
-registerBadge(({ playerName, chronological, totalWins }) => getTierBadges(playerName, 'wins', 'local_fire_department', totalWins, [
+registerBadge(({ playerName, chronological, totalWins }) => getTierBadges(playerName, 'wins', 'local_fire_department', '🏅', totalWins, [
     { count: 100, label: 'Dominator' },
     { count: 200, label: 'Unbesiegbar' },
 ], 'Siege', 'errungen', count => findCumulativeMatch(chronological, count, entry => entry.won ? 1 : 0)));
 
 // Treffer-Meilensteine
-registerBadge(({ playerName, chronological, totalHits }) => getTierBadges(playerName, 'hits', 'track_changes', totalHits, [
+registerBadge(({ playerName, chronological, totalHits }) => getTierBadges(playerName, 'hits', 'track_changes', '🎯', totalHits, [
     { count: 500, label: 'Präzisionsmaschine' },
     { count: 1000, label: 'Tausender' },
     { count: 2000, label: 'Scharfschütze' },
@@ -345,6 +384,7 @@ registerBadge(({ playerName, chronological }) => {
         id: 'first-game',
         group: 'milestone',
         icon: 'flag',
+        emoji: '🚩',
         label: 'Erstes Spiel',
         caption: shortDateStr(firstMatch.time),
         description: 'Erstes Spiel absolviert',

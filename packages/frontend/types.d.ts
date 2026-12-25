@@ -279,6 +279,7 @@ declare global {
         partners: PartnerData[];
         extraStats: ExtraStats;
         badges: PlayerBadge[];
+        formations: import('./src/components/frontend/playerProfile/playerFormations').PlayerFormation[]; // Stellungen aus dem BiPo Knecht, auch die noch fehlenden
         knecht: import('./src/components/frontend/biPoKnecht/knechtStats').KnechtCareerStats | null; // nur Spiele, die mit dem BiPo Knecht gezaehlt wurden
         knechtHeatmap: import('./src/components/frontend/playerProfile/playerHeatmap').CupHeatmap | null; // Treffer/Kanten je Becherposition
     };
@@ -301,6 +302,7 @@ declare global {
         // Stufen einer Reihe (z.B. 'matches'): angezeigt werden die hoechste erreichte und die naechste offene Stufe
         tier?: string;
         icon: string;
+        emoji: string;         // Symbol in den Erfolgen im Profil
         label: string;
         caption: string;       // kurze Zeile unter dem Namen
         description: string;   // Detail-Dialog
@@ -311,7 +313,13 @@ declare global {
         former?: boolean;
         progress?: { current: number; target: number };
         // Rekorde: eigener Bestwert im Vergleich zum Rekord (Abschnitt "Rekorde" im Profil)
-        record?: { own: number; best: number; holder: string; unit: string; until: number | null };
+        record?: {
+            own: number; best: number; holder: string; unit: string; until: number | null;
+            rank: number | null;                                         // Platz unter allen Spielern, null = noch nicht gewertet
+            negative?: boolean;                                          // Negativ-Rekord, zaehlt nicht als Erfolg
+            note?: string;                                               // Zusatz hinter dem Namen, z.B. "an einem Abend"
+            minimum?: { count: number; target: number; unit: string };   // Quoten zaehlen erst ab so vielen Spielen/Wuerfen
+        };
         // Hinweis nach dem Eintragen eines Spiels (nur freigeschaltete Badges), highlight wird im Text fett
         award?: { title: string; text: string; highlight?: string };
     };
