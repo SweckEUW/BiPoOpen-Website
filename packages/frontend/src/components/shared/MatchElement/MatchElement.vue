@@ -13,8 +13,8 @@
 
          <!-- Team Name & Score -->
          <!-- Aufgeklappt: Elo-Aenderung je Spieler. Knecht-Doppel zeigen sie unten im Spieler-Tab, oben klappt dort nichts auf -->
-         <MatchElementTeam :match="displayMatch" :isTeam2="false" :playersVisible="teamDetailsVisible" :placeholder="team1Placeholder" :elo="matchElo?.[0]" :showElo="eloVisible" :compact="compact" :fitTextGroup="nameFitGroup"/> <!-- Team 1 -->
-         <MatchElementTeam :match="displayMatch" :isTeam2="true" :playersVisible="teamDetailsVisible" :placeholder="team2Placeholder" :elo="matchElo?.[1]" :showElo="eloVisible" :compact="compact" :fitTextGroup="nameFitGroup"/> <!-- Team 2 -->
+         <MatchElementTeam :match="displayMatch" :isTeam2="false" :playersVisible="teamDetailsVisible" :placeholder="team1Placeholder" :elo="matchElo?.[0]" :showElo="eloVisible" :compact="compact" :fitTextGroup="nameFitGroup" :live="live"/> <!-- Team 1 -->
+         <MatchElementTeam :match="displayMatch" :isTeam2="true" :playersVisible="teamDetailsVisible" :placeholder="team2Placeholder" :elo="matchElo?.[1]" :showElo="eloVisible" :compact="compact" :fitTextGroup="nameFitGroup" :live="live"/> <!-- Team 2 -->
 
          <!-- Spielverlauf Timeline -->
          <!-- displayMatch: Liga/Cup mit Team-Logos (Spieler-Tab zeigt dann das Logo statt eines Spielerbilds) -->
@@ -76,6 +76,8 @@ const props = defineProps({
    // Kompakte Variante fuer lange Listen und enge Stellen (Spieltag, KO-Baum): kleinere Logos und Schrift,
    // zugeklappt ohne Elo. Aufgeklappt wie gewohnt mit Elo je Spieler.
    compact: {type: Boolean, default: false},
+   // Laufendes Spiel: noch kein Sieger oder Verlierer, Ergebnis in den Becherfarben, nichts zum Aufklappen
+   live: {type: Boolean, default: false},
 });
 
 const emit = defineEmits<{ edit: [match: Match] }>();
@@ -124,6 +126,7 @@ const hasTurns = computed(() => !!props.match.turns && props.match.turns.length 
 const isTeamGame = computed(() => (props.match.team1?.players.length ?? 0) > 1 || (props.match.team2?.players.length ?? 0) > 1);
 const teamDetailsVisible = computed(() => playersVisible.value && (!hasTurns.value || !isTeamGame.value));
 const hasDetails = computed(() => {
+   if(props.live) return false;
    if(hasTurns.value) return true;
    if(!checkIfMatchFinished(props.match)) return false;
    return props.match.team1.players.length > 1 || props.match.team2.players.length > 1;

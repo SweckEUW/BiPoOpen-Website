@@ -3,7 +3,8 @@
         :class="{
             'mt-team-win': isWinner,
             'mt-team-loose': isLoser,
-            'mt-team--compact': compact
+            'mt-team--compact': compact,
+            'mt-team-live': live
         }"
         :style="knechtColor ? { '--mt-win-color': knechtColor } : undefined"
     >
@@ -106,11 +107,13 @@ const props = defineProps({
     compact: {type: Boolean, default: false},
     // Beide Teamnamen eines Spiels gleich gross (v-fit-text)
     fitTextGroup: {type: Object as PropType<FitTextGroup>, default: undefined},
+    // Laufendes Spiel: kein Sieger und kein (ausgegrauter) Verlierer
+    live: {type: Boolean, default: false},
 });
 
 const team = computed(() => props.isTeam2 ? props.match.team2 : props.match.team1);
 // Mit dem BiPo Knecht gezaehlte Spiele haben Becherfarben je Team (rot/blau, ggf. getauscht)
-const knechtColor = computed(() => props.match.turns?.length ? getTeamColor(props.match, props.isTeam2 ? 1 : 0) : null);
+const knechtColor = computed(() => props.live || props.match.turns?.length ? getTeamColor(props.match, props.isTeam2 ? 1 : 0) : null);
 
 const formatEloDelta = (delta: number) => {
     if (delta > 0) return `+${delta}`;
@@ -147,8 +150,8 @@ let opponentTeamScore = computed<number | undefined>(() => {
     return getMatchScore(props.match, props.isTeam2);
 });
 
-const isWinner = computed(() => teamScore.value != undefined && opponentTeamScore.value != undefined && teamScore.value > opponentTeamScore.value);
-const isLoser = computed(() => teamScore.value != undefined && opponentTeamScore.value != undefined && teamScore.value < opponentTeamScore.value);
+const isWinner = computed(() => !props.live && teamScore.value != undefined && opponentTeamScore.value != undefined && teamScore.value > opponentTeamScore.value);
+const isLoser = computed(() => !props.live && teamScore.value != undefined && opponentTeamScore.value != undefined && teamScore.value < opponentTeamScore.value);
 
 let teamLogo = computed(() => {
     if(team.value && team.value.logo)
@@ -275,7 +278,8 @@ const openPlayerProfile = inject<(name: string) => void>('openPlayerProfile');
     text-align: center;
     flex-shrink: 0;
 }
-.mt-team-win .mt-team-score{
+.mt-team-win .mt-team-score,
+.mt-team-live .mt-team-score{
     /* Knecht-Spiele: Becherfarbe des Siegers (passt zum Spielverlauf), sonst Rot */
     background: var(--mt-win-color, var(--main-color));
     color: white;

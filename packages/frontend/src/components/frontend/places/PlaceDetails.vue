@@ -74,8 +74,8 @@ const formatRecord = ({ wins, winrate }: PlacePlayer) => `${wins} ${wins === 1 ?
 }
 .pd-live{
     margin-bottom: 10px;
-    border: 1px solid #E5484D;
 }
+.pd-live :deep(.Match){ border-color: #E5484D; }
 .pd-stats{
     display: grid;
     grid-template-columns: repeat(3, 1fr);

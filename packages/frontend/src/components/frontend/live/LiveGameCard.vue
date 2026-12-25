@@ -1,46 +1,92 @@
 <template>
-    <!-- Laufendes Spiel als Karte, antippen oeffnet den Live-Ticker. Fuer Startseite und Karte -->
-    <router-link :to="`/Live/${game.id}`" class="hl-card" :class="{ 'hl-card--paused': view.paused }">
+    <!-- Laufendes Spiel als MatchElement, antippen oeffnet den Live-Ticker. Fuer Startseite und Karte.
+         selectable: stattdessen auswaehlen (Spiel filmen) -->
+    <div class="LiveGameCard" :class="{ 'LiveGameCard--paused': view.paused }">
         <!-- Pausiert: Pause-Symbol mittig ueber der Kachel -->
         <span v-if="view.paused" class="hl-pause" role="img" aria-label="Pausiert"><span></span><span></span></span>
-        <div class="hl-teams">
-            <div v-for="teamIndex in [0, 1]" :key="teamIndex" class="hl-team">
-                <span class="hl-color" :style="{ background: getTeamColor(view.match, teamIndex) }"></span>
-                <span class="hl-name" v-fit-text>{{ view.teamNames[teamIndex] }}</span>
-                <span class="hl-score">{{ view.score[teamIndex] }}</span>
-            </div>
-        </div>
-        <div class="hl-meta">
-            <span>{{ view.paused ? 'Pausiert' : view.phase }}<template v-if="view.minute !== null"> · {{ view.minute }}'</template></span>
-            <span v-if="view.lastAction" class="hl-last">{{ view.lastAction }}</span>
-        </div>
-    </router-link>
+        <MatchElement :match="match" live showChip>
+            <template #meta>
+                <span v-if="view.minute !== null" class="hl-minute">{{ view.minute }}'</span>
+            </template>
+            <template #bottom>
+                <!-- Die Flaeche des Links bzw. Knopfs liegt ueber der ganzen Kachel -->
+                <component :is="selectable ? 'button' : RouterLink" v-bind="selectable ? { type: 'button' } : { to: `/Live/${game.id}` }" class="hl-open" :aria-label="`${view.teamNames.join(' gegen ')} ${selectable ? 'auswählen' : 'live verfolgen'}`" @click="selectable && emit('select')">
+                    <span class="hl-status">
+                        <span>{{ view.phase }}</span>
+                        <span v-if="view.lastAction" class="hl-last">{{ view.lastAction }}</span>
+                    </span>
+                    <i class="pi pi-chevron-right" aria-hidden="true"></i>
+                </component>
+            </template>
+        </MatchElement>
+    </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { getTeamColor } from '@/components/frontend/biPoKnecht/KnechtUtilFunctions';
+import { RouterLink } from 'vue-router';
+import MatchElement from '@/components/shared/MatchElement/MatchElement.vue';
 import { getLiveView } from './liveView';
 
-const props = defineProps<{ game: Parameters<typeof getLiveView>[0] }>();
+const props = defineProps<{ game: Parameters<typeof getLiveView>[0]; selectable?: boolean }>();
+const emit = defineEmits<{ select: [] }>();
 const view = computed(() => getLiveView(props.game));
+// Das Spiel ist noch nicht gespeichert: mit der id des Live-Spiels findet die Karte seinen Ort
+const match = computed<Match>(() => ({ ...view.value.match, _id: props.game.id }));
 </script>
 
 <style scoped>
-.hl-card{
+.LiveGameCard{
     position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 12px 14px;
-    border-radius: 16px;
-    background: var(--bp-surface);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
-    color: inherit;
-    text-decoration: none;
+    min-width: 0;
 }
+.LiveGameCard :deep(.Match){ margin-bottom: 0; }
+/* Der Ort bleibt einzeln antippbar */
+.LiveGameCard :deep(.mt-place){
+    position: relative;
+    z-index: 2;
+}
+.hl-minute{
+    font-size: clamp(12px, 3.1vw, 13px);
+    font-weight: 700;
+    color: var(--p-text-muted-color);
+}
+.hl-open{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 2px 0 0;
+    border: none;
+    background: none;
+    color: var(--bp-text-muted);
+    font: inherit;
+    font-size: 12px;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+.hl-open::after{
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: 12px;
+}
+.hl-open:focus-visible{ outline: none; }
+.hl-open:focus-visible::after{ outline: 2px solid var(--main-color); }
+.hl-open .pi{ font-size: 12px; }
+.hl-status{
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    min-width: 0;
+}
+.hl-last{ color: var(--bp-text); }
 /* Pausiert: Inhalt gedaempft, rundes Pause-Symbol in der Mitte (Farben der Seite) */
-.hl-card--paused > :not(.hl-pause){ opacity: .45; }
+.LiveGameCard--paused :deep(.MatchElementTeam),
+.LiveGameCard--paused .hl-open{ opacity: .45; }
 .hl-pause{
     position: absolute;
     top: 50%;
@@ -56,52 +102,12 @@ const view = computed(() => getLiveView(props.game));
     background: var(--main-color);
     box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
     transform: translate(-50%, -50%);
+    pointer-events: none;
 }
 .hl-pause span{
     width: 5px;
     height: 18px;
     border-radius: 2px;
     background: white;
-}
-.hl-teams{
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-.hl-team{
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-.hl-color{
-    flex-shrink: 0;
-    width: 4px;
-    height: 20px;
-    border-radius: 2px;
-}
-.hl-name{
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--bp-text-strong);
-}
-.hl-score{
-    font-size: 20px;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    color: var(--bp-text-strong);
-}
-.hl-meta{
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: 12px;
-    color: var(--bp-text-muted);
-}
-.hl-last{
-    color: var(--bp-text);
 }
 </style>

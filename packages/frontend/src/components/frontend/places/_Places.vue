@@ -114,7 +114,7 @@ const listedPlaces = computed(() => [...liveOnly.value, ...playedPlaces.value, .
 const chosenId = ref<string | null>();
 const linkedId = computed(() => {
     const { ort, spiel } = route.query;
-    return places.value.find(place => place.id === ort || place.games.some(entry => entry.match._id === spiel))?.id ?? null;
+    return places.value.find(place => place.id === ort || place.games.some(entry => entry.match._id === spiel) || place.live.some(game => game.id === spiel))?.id ?? null;
 });
 const selectedId = computed(() => chosenId.value === undefined ? linkedId.value : chosenId.value);
 const selected = computed(() => places.value.find(place => place.id === selectedId.value) ?? null);
