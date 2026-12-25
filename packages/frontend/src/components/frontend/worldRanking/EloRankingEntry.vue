@@ -47,13 +47,13 @@
                 </div>
             </div>
 
-            <div v-for="(game, index) in entry.recent" :key="index" class="elo-game">
-                <span class="elo-result" :class="game.won ? 'elo-result-win' : 'elo-result-loss'">{{ game.won ? 'S' : 'N' }}</span>
-                <div class="elo-game-main">
-                    <div class="elo-game-opponent">gegen {{ game.opponent }}</div>
-                    <div class="elo-game-context">{{ game.context }}</div>
-                </div>
-                <span class="elo-game-delta" :class="getDeltaClass(game.delta)">{{ formatDelta(game.delta) }}</span>
+            <!-- Letzte Spiele, rechts oben die Elo-Aenderung fuer diesen Eintrag -->
+            <div class="elo-games">
+                <MatchElement v-for="(game, index) in entry.recent" :key="game.match._id || index" :match="game.match" :gameType="game.gameType" showChip timestamp="date" compact>
+                    <template #meta>
+                        <span class="elo-game-delta" :class="getDeltaClass(game.delta)">{{ formatDelta(game.delta) }}</span>
+                    </template>
+                </MatchElement>
             </div>
 
             <div v-if="mode === 'players'" class="elo-details-footer">
@@ -68,6 +68,7 @@
 <script setup lang="ts">
 import { inject } from 'vue';
 import Avatar from '@/components/shared/Avatar.vue';
+import MatchElement from '@/components/shared/MatchElement/MatchElement.vue';
 import { EloEntry, EloMode } from './eloRating';
 
 const props = defineProps<{ entry: EloEntry; mode: EloMode; now: number; expanded: boolean }>();
@@ -240,7 +241,7 @@ const getTrendClass = (trend: number | null) => {
 /* ── Aufgeklappte Zeile ── */
 .elo-details {
     margin: 0 14px 14px;
-    padding: 12px 14px;
+    padding: 12px 10px;
     background: var(--bp-fill-soft);
     border-radius: 12px;
 }
@@ -265,44 +266,11 @@ const getTrendClass = (trend: number | null) => {
     white-space: nowrap;
 }
 
-.elo-game {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--bp-border);
-}
-.elo-game:last-of-type {
-    border-bottom: none;
-}
-.elo-result {
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    color: white;
-    font-size: 11px;
-    font-weight: 700;
-}
-.elo-result-win { background: #1f9d55; }
-.elo-result-loss { background: #d64545; }
-.elo-game-main {
-    flex: 1;
-    min-width: 0;
-}
-.elo-game-opponent {
-    font-size: 13px;
-    font-weight: 600;
-}
-.elo-game-context {
-    font-size: 11px;
-    color: var(--bp-text-muted);
+.elo-games {
+    padding-top: 10px;
 }
 .elo-game-delta {
-    flex-shrink: 0;
+    margin-left: auto;
     font-size: 13px;
     font-weight: 700;
 }
@@ -310,9 +278,7 @@ const getTrendClass = (trend: number | null) => {
 .elo-details-footer {
     display: flex;
     justify-content: flex-end;
-    margin-top: 4px;
-    padding-top: 8px;
-    border-top: 1px solid var(--bp-border);
+    padding-top: 2px;
 }
 .elo-profile-link {
     display: flex;

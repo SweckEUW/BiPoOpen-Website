@@ -59,22 +59,9 @@
                     </button>
 
                     <div v-if="expandedOpponent === opponent.name" class="lpo-detail">
-                        <div v-for="(leg, roundIndex) in opponent.legs" :key="roundIndex" class="lpo-detail-row">
-                            <span class="lpo-detail-label">{{ ROUND_LABELS[roundIndex] }}</span>
-                            <span v-if="leg" class="lpo-detail-value">
-                                <b>{{ leg.won ? 'Sieg' : 'Niederlage' }} {{ leg.ownScore }} : {{ leg.enemyScore }}</b>
-                                <template v-if="leg.time"> · {{ formatGameTime(leg.time) }}</template>
-                            </span>
-                            <span v-else class="lpo-detail-value lpo-detail-open">
-                                noch offen
-                                <!-- Eingetragen wird immer das naechste Spiel der Paarung -->
-                                <button
-                                    v-if="canAddGames && opponent.legs.indexOf(null) === roundIndex"
-                                    type="button"
-                                    class="lpo-add"
-                                    @click="addGame(opponent.name)"
-                                >+ Eintragen</button>
-                            </span>
+                        <div v-for="(leg, roundIndex) in opponent.legs" :key="roundIndex">
+                            <div class="lpo-detail-label">{{ ROUND_LABELS[roundIndex] }}<template v-if="!leg"> · noch offen</template></div>
+                            <MatchElement v-if="leg" :match="leg.match" gameType="league" timestamp="date" compact/>
                         </div>
                     </div>
                 </template>
@@ -98,14 +85,13 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import BottomSheet from '@/components/shared/BottomSheet.vue';
 import Avatar from '@/components/shared/Avatar.vue';
-import { useAddGame } from '@/components/shared/GameEntry/useAddGame';
+import MatchElement from '@/components/shared/MatchElement/MatchElement.vue';
 import { getLeagueList, getMatchesFromPlayer } from './LeagueUtilFunctions';
 import { getMatchScore } from '@/util/tournamentMatchFunctions';
-import { formatGameTime } from '@/util/util';
 
 const ROUND_LABELS = ['Hinrunde', 'Rückrunde'];
 
-type Leg = { ownScore: number; enemyScore: number; won: boolean; time?: number };
+type Leg = { match: Match; ownScore: number; enemyScore: number; won: boolean };
 
 const drawerVisible = defineModel<boolean>('visible', { default: false });
 
@@ -114,10 +100,7 @@ const props = defineProps<{
     leaguePlayers: LeaguePlayer[];
     leagueGames: Match[];
     divisionLabel?: string;
-    canAddGames?: boolean;     // nur in der aktuellen Saison
 }>();
-
-const { openAddGame } = useAddGame();
 
 const expandedOpponent = ref<string>();
 watch(() => props.selectedPlayer, () => expandedOpponent.value = undefined);
@@ -168,7 +151,7 @@ const opponents = computed(() => {
                     const isTeam1 = match.team1.players[0].name.toLowerCase() === ownName;
                     const ownScore = getMatchScore(match, isTeam1) ?? 0;
                     const enemyScore = getMatchScore(match, !isTeam1) ?? 0;
-                    return { ownScore, enemyScore, won: ownScore > enemyScore, time: match.time };
+                    return { match, ownScore, enemyScore, won: ownScore > enemyScore };
                 });
 
             while (legs.length < 2) legs.push(null);
@@ -184,10 +167,6 @@ const opponents = computed(() => {
 
 const playedPerRound = computed(() => [0, 1].map(roundIndex => opponents.value.filter(opponent => opponent.legs[roundIndex]).length));
 const playedCount = computed(() => playedPerRound.value[0] + playedPerRound.value[1]);
-
-const addGame = (opponentName: string) => {
-    openAddGame([props.selectedPlayer!.name, opponentName]);
-};
 </script>
 
 <style scoped>
@@ -434,45 +413,15 @@ const addGame = (opponentName: string) => {
 .lpo-detail {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
     margin: 8px 0;
-    padding: 12px 14px;
+    padding: 12px 10px 6px;
     border-radius: 12px;
     background: var(--bp-fill-soft);
     font-size: 13px;
 }
-.lpo-detail-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 28px;
-}
 .lpo-detail-label {
+    margin-bottom: 4px;
     color: var(--bp-text);
-}
-.lpo-detail-value {
-    color: var(--bp-text-strong);
-    text-align: right;
-}
-.lpo-detail-open {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--bp-text-muted);
-}
-.lpo-add {
-    padding: 6px 12px;
-    border: none;
-    border-radius: 999px;
-    background: var(--main-color);
-    color: white;
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-}
-.lpo-add:focus-visible {
-    outline: 2px solid var(--main-color);
-    outline-offset: 2px;
 }
 </style>

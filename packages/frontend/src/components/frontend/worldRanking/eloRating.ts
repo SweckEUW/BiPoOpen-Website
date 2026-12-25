@@ -130,13 +130,16 @@ export const ELO_EXAMPLE_HITS = { hits: [7, 3], factors: getEloHitFactors([7, 3]
 ////////////////////////
 // Alle Spielarten werden in eine gemeinsame, chronologische Liste umgerechnet.
 // hits = Treffer je Spieler (Reihenfolge wie players), fehlt, wenn sie nicht erfasst wurden.
-type EloSide = { players: string[]; teamName?: string; hits?: number[] };
+type EloSide = { players: string[]; hits?: number[] };
+
+export type EloGameType = 'open' | 'league' | 'cup' | 'tournament';
 
 export type EloGame = {
     matchId?: string;
     time: number;
     order: number;
-    sourceLabel: string;
+    match: Match;
+    gameType: EloGameType;
     sides: [EloSide, EloSide];
     winner: 0 | 1;
     scores?: [number, number]; // fehlt, wenn nur der Sieger bekannt ist
@@ -154,8 +157,8 @@ export const buildEloGames = (data: RankingData): EloGames => {
     const { toPlayerKey, getDisplayNames } = createPlayerNameResolver();
 
     // trackHits: Treffer je Spieler erfasst (Turniere erst seit 2023), winnerOnly: Ergebnis nicht erfasst
-    const addGame = (match: Match, sourceLabel: string, time: number, team1: Team, team2: Team, team1Score: number, team2Score: number,
-        useTeamNames: boolean, { trackHits = true, winnerOnly = false } = {}) => {
+    const addGame = (match: Match, gameType: EloGameType, time: number, team1: Team, team2: Team, team1Score: number, team2Score: number,
+        { trackHits = true, winnerOnly = false } = {}) => {
         // Unentschieden fliegen raus
         if (team1Score === team2Score) return;
 
@@ -166,7 +169,7 @@ export const buildEloGames = (data: RankingData): EloGames => {
                 const key = toPlayerKey(player.name);
                 hits.set(key, (hits.get(key) ?? 0) + (player.score ?? 0));
             });
-            return { players: [...hits.keys()], teamName: useTeamNames ? team.name : undefined, hits: trackHits ? [...hits.values()] : undefined };
+            return { players: [...hits.keys()], hits: trackHits ? [...hits.values()] : undefined };
         };
         const sides: [EloSide, EloSide] = [toSide(team1), toSide(team2)];
         if (sides.some(side => !side.players.length)) return;
@@ -174,36 +177,32 @@ export const buildEloGames = (data: RankingData): EloGames => {
 
         const matchId = match._id && match._id !== 'placeholder' ? match._id : undefined;
         games.push({
-            matchId, time, order: games.length, sourceLabel, sides, winner: team1Score > team2Score ? 0 : 1,
+            matchId, time, order: games.length, match, gameType, sides, winner: team1Score > team2Score ? 0 : 1,
             scores: winnerOnly ? undefined : [team1Score, team2Score],
         });
     };
 
     data.openGames
         .filter(match => match.time)
-        .forEach(match => addGame(match, 'Offen', match.time!, match.team1, match.team2, getTeamScore(match.team1), getTeamScore(match.team2), false));
+        .forEach(match => addGame(match, 'open', match.time!, match.team1, match.team2, getTeamScore(match.team1), getTeamScore(match.team2)));
 
     // Liga und Cup: 1. und 2. Liga ohne Faktor, Final Four zaehlt wie jedes andere Spiel
     data.leagueGames
         .filter(match => match.time && match.team1.players.length === 1 && match.team2.players.length === 1)
         .forEach(match => {
-            const toLeagueTeam = (team: Team): Team => ({ ...team, name: team.players[0].name });
-            addGame(match, isCupGame(match) ? 'Cup' : 'Liga', match.time!, toLeagueTeam(match.team1), toLeagueTeam(match.team2),
-                getTeamScore(match.team1), getTeamScore(match.team2), true);
+            addGame(match, isCupGame(match) ? 'cup' : 'league', match.time!, match.team1, match.team2, getTeamScore(match.team1), getTeamScore(match.team2));
         });
 
     // Turniere: Gruppenphase vor K.o.-Phase, Spiele ohne Zeitstempel bekommen den Turnierzeitpunkt
     data.tournaments.forEach(({ tournament, time }) => {
-        // "Weck BiPo Open 2026" -> "BiPo Open 2026"
         const year = tournament.name.match(/\d{4}/)?.[0];
-        const sourceLabel = year ? `BiPo Open ${year}` : tournament.name;
         const options = { trackHits: tournament.settings.trackPlayerShots, winnerOnly: !!year && WINNER_ONLY_YEARS.includes(year) };
 
         [...tournament.groupPhase.matches.flat(), ...tournament.koPhase.matches.flat()].forEach(match => {
             const team1Score = getMatchScore(match, true);
             const team2Score = getMatchScore(match, false);
             if (team1Score === undefined || team2Score === undefined) return;
-            addGame(match, sourceLabel, match.time ?? time, match.team1, match.team2, team1Score, team2Score, true, options);
+            addGame(match, 'tournament', match.time ?? time, match.team1, match.team2, team1Score, team2Score, options);
         });
     });
 
@@ -217,7 +216,7 @@ export const buildEloGames = (data: RankingData): EloGames => {
 ////////////////////////
 export type EloMode = 'players' | 'teams';
 
-export type EloRecentGame = { time: number; won: boolean; delta: number; opponent: string; context: string };
+export type EloRecentGame = { match: Match; gameType: EloGameType; delta: number };
 
 export type EloRecord = {
     key: string;
@@ -272,8 +271,6 @@ export const computeElo = ({ games, displayNames }: EloGames, now: number, mode:
         historyStarted = true;
     };
 
-    const getOpponentLabel = (side: EloSide) => side.teamName || side.players.map(getName).join(' & ');
-
     games.forEach(game => {
         if (!historyStarted && game.time > historyTime) startHistory();
         if (!snapshotTaken && game.time > trendTime) takeSnapshot();
@@ -287,8 +284,7 @@ export const computeElo = ({ games, displayNames }: EloGames, now: number, mode:
             : side.players.map(player => getRecord(player, [player]))
         );
 
-        // Team-Rating = Durchschnitt der Spieler, Treffer-Verteilung nur bei einzeln gewerteten Spielern
-        const sideRatings = sideRecords.map(entries => entries.reduce((acc, entry) => acc + entry.rating, 0) / entries.length);
+        // Treffer-Verteilung nur bei einzeln gewerteten Spielern
         const deltas = getEloDeltas(sideRecords, {
             winner: game.winner,
             scores: game.scores,
@@ -298,16 +294,11 @@ export const computeElo = ({ games, displayNames }: EloGames, now: number, mode:
         sideRecords.forEach((entries, sideIndex) => {
             const won = sideIndex === game.winner;
             const side = game.sides[sideIndex];
-            const opponentSide = game.sides[1 - sideIndex];
-            const opponentRating = Math.round(sideRatings[1 - sideIndex]);
-            const opponentRatingLabel = `${opponentSide.players.length > 1 ? 'Gegner-Ø' : 'Gegner'} ${opponentRating}`;
 
             entries.forEach((entry, entryIndex) => {
                 const delta = deltas[sideIndex][entryIndex];
                 const partners = mode === 'players' ? side.players.filter(player => player !== entry.key) : [];
                 partners.forEach(partner => entry.partners[partner] = (entry.partners[partner] ?? 0) + 1);
-
-                const context = [game.sourceLabel, ...(partners.length ? [`mit ${partners.map(getName).join(' & ')}`] : [])].join(', ');
 
                 entry.rating += delta;
                 entry.peak = Math.max(entry.peak, entry.rating);
@@ -315,7 +306,7 @@ export const computeElo = ({ games, displayNames }: EloGames, now: number, mode:
                 entry.games++;
                 if (won) entry.wins++;
                 entry.lastTime = Math.max(entry.lastTime, game.time);
-                entry.recent.unshift({ time: game.time, won, delta, opponent: getOpponentLabel(opponentSide), context: `${context} · ${opponentRatingLabel}` });
+                entry.recent.unshift({ match: game.match, gameType: game.gameType, delta });
                 entry.recent.length = Math.min(entry.recent.length, RECENT_GAMES);
             });
         });

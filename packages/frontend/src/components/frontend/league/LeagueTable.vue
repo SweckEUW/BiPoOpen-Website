@@ -7,7 +7,6 @@
         :leaguePlayers="leaguePlayers"
         :leagueGames="games"
         :divisionLabel="props.divisionLabel"
-        :canAddGames="props.canAddGames"
     />
 
     <!-- lazy: nur die aktive Tabelle wird gerendert -->
@@ -79,7 +78,6 @@ const props = defineProps({
     promotionSlots: { type: Number, default: 0 },
     relegationSlots: { type: Number, default: 3 },
     divisionLabel: { type: String, required: false },
-    canAddGames: { type: Boolean, default: false }
 });
 
 const activeTableTab = ref('overall');

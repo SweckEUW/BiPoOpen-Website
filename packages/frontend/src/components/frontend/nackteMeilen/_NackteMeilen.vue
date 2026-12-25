@@ -62,10 +62,7 @@
                             </button>
 
                             <div v-if="expandedName === debtor.name" class="nm-games">
-                                <div v-for="(mile, index) in debtor.miles" :key="index" class="nm-game">
-                                    <div class="nm-game-date">{{ formatDate(mile.time, 'long') }}</div>
-                                    <div>{{ formatMatch(mile.match) }}</div>
-                                </div>
+                                <MatchElement v-for="mile in debtor.miles" :key="mile.match._id" :match="mile.match" :gameType="getGameType(mile.match)" showChip timestamp="date" compact/>
                             </div>
                         </div>
 
@@ -86,13 +83,18 @@
                     </div>
 
                     <div class="nm-card">
-                        <div v-for="(run, index) in visibleRuns" :key="index" class="nm-row nm-row-static">
-                            <Avatar :name="formatPlayerName(run.name)" class="nm-avatar nm-avatar-done"/>
-                            <div class="nm-main">
-                                <div class="nm-name" v-fit-text>{{ formatPlayerName(run.name) }}</div>
-                                <div class="nm-meta">{{ run.match ? `Meile vom ${formatDate(run.time, 'day')} · ${formatMatch(run.match)}` : 'gelaufen' }}</div>
+                        <div v-for="(run, index) in visibleRuns" :key="index" class="nm-entry">
+                            <div class="nm-row nm-row-static">
+                                <Avatar :name="formatPlayerName(run.name)" class="nm-avatar nm-avatar-done"/>
+                                <div class="nm-main">
+                                    <div class="nm-name" v-fit-text>{{ formatPlayerName(run.name) }}</div>
+                                </div>
+                                <span class="nm-done-date">{{ formatDate(run.completedAt) }} ✓</span>
                             </div>
-                            <span class="nm-done-date">{{ formatDate(run.completedAt.getTime(), 'short') }} ✓</span>
+                            <!-- Von Hand eingetragene Meilen haben kein Spiel -->
+                            <div v-if="run.match" class="nm-games">
+                                <MatchElement :match="run.match" :gameType="getGameType(run.match)" showChip timestamp="date" compact/>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -107,12 +109,12 @@ import { computed, ref, shallowRef } from 'vue';
 import { useRouter } from 'vue-router';
 import Avatar from '@/components/shared/Avatar.vue';
 import InfoButton from '@/components/shared/InfoButton.vue';
+import MatchElement from '@/components/shared/MatchElement/MatchElement.vue';
 import SkeletonList from '@/components/shared/SkeletonList.vue';
 import { onGameSaved } from '@/components/shared/GameEntry/useAddGame';
 import { getAllOpenGames } from '@/components/frontend/openGames/OpenGamesUtilFunctions';
 import { getAllLeagueGames } from '@/components/frontend/league/LeagueUtilFunctions';
 import { formatPlayerName } from '@/components/frontend/home/homeUtil';
-import { getMatchScore } from '@/util/tournamentMatchFunctions';
 import { getNackteMeilen, type OffeneMeile } from './nackteMeilen';
 
 // Ein Strich pro offener Meile, ab hier nur noch die Zahl
@@ -124,9 +126,13 @@ const router = useRouter();
 // shallowRef: Spiele werden nur komplett ersetzt. Offene Spiele und Liga (inkl. Cup) zaehlen.
 const games = shallowRef<Match[]>([]);
 const isLoading = ref(true);
+// Liga-Altdaten haben keine Felder, an denen MatchElement die Spielart erkennt
+const leagueGameIds = shallowRef(new Set<string>());
+const getGameType = (match: Match) => leagueGameIds.value.has(match._id) && !match.cupId ? 'league' : undefined;
 
 const loadGames = async () => {
     const [openGames, leagueGames] = await Promise.all([getAllOpenGames(), getAllLeagueGames().catch(() => [] as Match[])]);
+    leagueGameIds.value = new Set(leagueGames.map(match => match._id));
     games.value = [...openGames, ...leagueGames];
     isLoading.value = false;
 };
@@ -167,19 +173,8 @@ const showAllRuns = ref(false);
 const visibleRuns = computed(() => showAllRuns.value ? absolviert.value : absolviert.value.slice(0, RECENT_RUN_COUNT));
 
 // ─── Formatierung ───
-const DATE_FORMATS: Record<'long' | 'short' | 'day', Intl.DateTimeFormatOptions> = {
-    long: { day: '2-digit', month: '2-digit', year: 'numeric' },    // 26.09.2026
-    short: { day: '2-digit', month: '2-digit', year: '2-digit' },   // 26.09.26
-    day: { day: '2-digit', month: '2-digit' },                      // 26.09.
-};
-const formatDate = (time: number, format: keyof typeof DATE_FORMATS) =>
-    new Date(time).toLocaleDateString('de-DE', DATE_FORMATS[format]);
-
-// "Nick Brinkrolf & Leonard Südbrock 3 : 10 Jonas Weck & Leon Rose"
-const formatMatch = (match: Match) => {
-    const teamNames = (team: Team) => team.players.map(player => formatPlayerName(player.name)).join(' & ');
-    return `${teamNames(match.team1)} ${getMatchScore(match, true)} : ${getMatchScore(match, false)} ${teamNames(match.team2)}`;
-};
+// 26.09.26
+const formatDate = (date: Date) => date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' });
 
 const goBack = () => {
     if (window.history.state?.back)
@@ -320,8 +315,7 @@ const goBack = () => {
 }
 
 /* ─── Zeilen ─── */
-.nm-entry + .nm-entry,
-.nm-row-static + .nm-row-static{
+.nm-entry + .nm-entry{
     border-top: 1px solid var(--bp-border);
 }
 .nm-row{
@@ -365,12 +359,6 @@ const goBack = () => {
     color: var(--bp-text-strong);
     white-space: nowrap;
 }
-.nm-meta{
-    margin-top: 2px;
-    font-size: 12px;
-    line-height: 1.35;
-    color: var(--bp-text-muted);
-}
 .nm-dashes{
     display: flex;
     gap: 3px;
@@ -398,24 +386,9 @@ const goBack = () => {
     color: #1F97B0;
 }
 
-/* Aufgeklappt: Spiele mit 0 Treffern */
+/* Spiele mit 0 Treffern: volle Breite fuer das MatchElement (bringt seinen Abstand unten selbst mit) */
 .nm-games{
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 0 14px 12px 62px;
-}
-.nm-game{
-    padding: 8px 10px;
-    border-radius: 10px;
-    background: var(--bp-fill-soft);
-    font-size: 13px;
-    line-height: 1.35;
-    color: var(--bp-text-strong);
-}
-.nm-game-date{
-    font-size: 12px;
-    color: var(--bp-text-muted);
+    padding: 0 12px 4px;
 }
 
 .nm-more{

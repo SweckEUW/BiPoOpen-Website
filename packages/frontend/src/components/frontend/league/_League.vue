@@ -62,7 +62,6 @@
                         :promotionSlots="division.promotionSlots"
                         :relegationSlots="division.relegationSlots"
                         :divisionLabel="division.label"
-                        :canAddGames="season.slug === CURRENT_SEASON_SLUG"
                     />
                 </TabPanel>
 
