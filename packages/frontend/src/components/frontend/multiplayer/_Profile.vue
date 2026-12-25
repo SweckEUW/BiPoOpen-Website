@@ -33,7 +33,7 @@ const { profileName } = useProfile();
 const router = useRouter();
 
 onMounted(() => {
-    // Noch nicht freigegeben (Entwicklermodus, Version 2.1.0)
+    // Nur, wenn das Feature freigegeben ist (featureFlags.ts)
     if (!isFeatureOn('profil')) return router.replace('/');
 });
 </script>

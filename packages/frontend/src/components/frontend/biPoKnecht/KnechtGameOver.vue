@@ -132,7 +132,7 @@ const emit = defineEmits<{ saved: [match: Match, rematch: boolean] }>();
 const toast = useToast();
 const match = props.game.match;
 
-// Story-Overlay (noch im Entwicklermodus): das fertige Spiel (mit Verlauf und Punkten) als Bild teilen
+// Story-Overlay: das fertige Spiel (mit Verlauf und Punkten) als Bild teilen
 const shareOpen = ref(false);
 const shareMatch = computed(() => buildKnechtMatch(match, props.game.state.value));
 
