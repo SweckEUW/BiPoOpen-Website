@@ -1,5 +1,6 @@
 import { registerSW } from 'virtual:pwa-register';
 import { loadStoredGame } from '@/components/frontend/biPoKnecht/knechtStorage';
+import { isRecording } from '@/components/frontend/recording/recordingState';
 
 // Updates der App (Service Worker, registerType 'autoUpdate' in vite.config.mts).
 //
@@ -17,11 +18,12 @@ let lastCheck = 0;
 
 // Waehrend eines laufenden Knecht-Spiels nicht neu laden (das Spiel wuerde zwar wiederhergestellt,
 // aber ein Neuladen mitten im Wurf stoert). Nach dem Spiel holt die naechste Pruefung das Update.
+// Ebenso waehrend einer Videoaufnahme: Neuladen wuerde sie beenden.
 const isInRunningGame = () => location.pathname.startsWith('/Knecht') && !!loadStoredGame();
 
 const checkForUpdate = async (registration: ServiceWorkerRegistration) => {
 	if (registration.installing || !navigator.onLine) return;
-	if (Date.now() - lastCheck < MIN_GAP_MS || isInRunningGame()) return;
+	if (Date.now() - lastCheck < MIN_GAP_MS || isInRunningGame() || isRecording()) return;
 	lastCheck = Date.now();
 	try {
 		await registration.update();

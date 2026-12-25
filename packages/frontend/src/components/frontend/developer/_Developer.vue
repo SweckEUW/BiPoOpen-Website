@@ -36,6 +36,7 @@
                         <span class="dv-chip" :class="{ 'dv-chip--released': feature.released }">
                             {{ feature.released ? `Seit v${feature.release} für alle` : `In Arbeit · geplant für v${feature.release}` }}
                         </span>
+                        <router-link v-if="feature.on && feature.path" :to="feature.path" class="dv-open" @click.stop>Seite öffnen <i class="pi pi-chevron-right"></i></router-link>
                     </div>
                     <button
                         type="button"
@@ -102,6 +103,7 @@ const router = useRouter();
 const features = computed(() => (Object.keys(FEATURES) as FeatureKey[]).map(key => ({
     key,
     ...FEATURES[key],
+    path: (FEATURES[key] as { path?: string }).path,
     released: isReleased(key),
     on: isReleased(key) || (devState.enabled && isFeatureToggledOn(key)),
 })));
@@ -239,6 +241,17 @@ const goBack = () => {
     font-size: 13px;
     color: var(--bp-text-muted);
 }
+.dv-open{
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    color: var(--main-color);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+}
+.dv-open .pi{ font-size: 12px; }
 .dv-chip{
     margin-top: 4px;
     padding: 2px 8px;
