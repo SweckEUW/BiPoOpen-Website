@@ -1,6 +1,6 @@
 <template>
     <div class="MultiplayerPage">
-        <PageHeader title="Anstoßen" subtitle="Jeder spielt mit seinem eigenen Handy">
+        <PageHeader title="Mehrere Handys" subtitle="Jeder trägt seine Würfe selbst ein">
             <template #title-extra><DevBadge feature="anstossen" /></template>
             <template v-if="session" #actions>
                 <span class="mp-status" :class="{ 'mp-status--offline': offline }">
@@ -43,8 +43,6 @@
             @removeGuest="removeGuest"
             @ready="toggleReady"
         />
-        <!-- Der Host legt das Spiel an, also zaehlt sein Standort -->
-        <LocationField v-if="showLocation" ref="locationField" v-model="gameLocation" detect class="mp-location" />
 
         <MpConnect
             v-else
@@ -63,13 +61,16 @@
             @create="createLobby"
             @join="joinLobby"
         />
+
+        <!-- Der Host legt das Spiel an, also zaehlt sein Standort (nach dem v-else, sonst reisst die Kette ab) -->
+        <LocationField v-if="showLocation" ref="locationField" v-model="gameLocation" detect class="mp-location" />
     </div>
 </template>
 
 <script setup lang="ts">
 import DevBadge from '@/components/shared/DevBadge.vue';
 // Anstoss-Lobby: Handys aneinanderstossen (oder Code), Teams waehlen, Spieler ohne Handy dazunehmen, Spielart waehlen
-// (offen, Liga, Cup). Sind alle bereit, legt ein Handy das Live-Spiel an (wie "+ Spiel" → "Spiel tracken"); jedes
+// (offen, Liga, Cup). Sind alle bereit, legt ein Handy das Live-Spiel an (wie "+ Spiel" → "Mit dem BiPo Knecht tracken"); jedes
 // Handy der Lobby tritt dort als sein Spieler bei. Wer spaeter kommt, tritt mit dem Code bei (Lobby- oder Knecht-Code).
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -90,7 +91,7 @@ import { pendingBumpPermission, useBump } from './useBump';
 import { useMultiplayerSession } from './useMultiplayerSession';
 import { buildOpenMatch, getGameOptions, type MpGameKind, type MpGameOption } from './multiplayerGameOptions';
 import { mpApi } from './multiplayerApi';
-import { MAX_PLAYERS_PER_TEAM, MpError, allReady, getTeamPlayers, unready, type MpSession } from './multiplayerTypes';
+import { MAX_PLAYERS_PER_TEAM, MpError, allReady, getTeamPlayers, isGameCode, unready, type MpSession } from './multiplayerTypes';
 
 useGrayPage();
 
@@ -173,7 +174,11 @@ const enterCode = async (code: string) => {
 };
 
 const createLobby = () => run(create, 'Lobby konnte nicht erstellt werden');
-const joinLobby = (code: string) => run(() => enterCode(code.replace(/\D/g, '')), 'Beitreten hat nicht geklappt');
+const joinLobby = (code: string) => {
+    // Ohne Lobby gestartetes Spiel: der Knecht fragt dort, wer man ist
+    if (isGameCode(code)) return router.push({ path: '/Knecht', query: { join: code } });
+    return run(() => enterCode(code), 'Beitreten hat nicht geklappt');
+};
 
 const leaveLobby = async () => {
     await leave();
@@ -193,7 +198,7 @@ const share = async () => {
     } catch { /* abgebrochen */ }
 };
 
-// "+ Spiel" → "Anstoßen": immer eine neue Suche. Eine noch offene alte Lobby wird verlassen
+// "+ Spiel" → "Mit mehreren Handys tracken": immer eine neue Suche. Eine noch offene alte Lobby wird verlassen
 // (sie wird dort extra mit "Fortsetzen" angeboten), ein laufendes Spiel bleibt im Knecht.
 const startFresh = route.query.anstossen === '1';
 const enterFromRoute = async () => {

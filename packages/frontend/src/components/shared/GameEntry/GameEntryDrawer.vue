@@ -25,10 +25,10 @@
                     <span v-else class="ge-side-label">{{ sideLabels[sideIndex] }}</span>
 
                     <span v-if="winnerIndex === sideIndex" class="ge-win-badge">Sieg</span>
-                    <span v-if="entry !== 'track'" class="ge-side-score" :class="{ 'ge-side-score--empty': totals[sideIndex] === null }">{{ totals[sideIndex] ?? '—' }}</span>
+                    <span class="ge-side-score" :class="{ 'ge-side-score--empty': totals[sideIndex] === null }">{{ totals[sideIndex] ?? '—' }}</span>
                 </div>
 
-                <div v-if="side.players.length > 1 && entry !== 'track'" class="ge-side-hint">Treffer je Spieler · das Team-Ergebnis ist die Summe</div>
+                <div v-if="side.players.length > 1" class="ge-side-hint">Treffer je Spieler · das Team-Ergebnis ist die Summe</div>
 
                 <div v-for="(player, playerIndex) in side.players" :key="playerIndex" class="ge-player">
                     <!-- Feste Namen: bei mehreren Spielern pro Seite steht der Name ueber den Treffern -->
@@ -59,7 +59,6 @@
                     </template>
 
                     <GameEntryScorePicker
-                        v-if="entry !== 'track'"
                         v-model="player.score"
                         :max="maxScore"
                         :chances="getScoreChances(sides, sideIndex, playerIndex, maxScore)"
@@ -117,8 +116,8 @@
             </div>
             <EloExplainedSheet v-if="eloPreview" v-model:visible="eloExplainedVisible"/>
 
-            <!-- Spiel live mit dem BiPo Knecht tracken statt das Ergebnis einzutragen (nur ohne Auswahl vorher) -->
-            <button v-if="launch && entry === 'both'" type="button" class="ge-launch" :disabled="!canLaunch" @click="onLaunch()">
+            <!-- Spiel live mit dem BiPo Knecht tracken statt das Ergebnis einzutragen -->
+            <button v-if="launch" type="button" class="ge-launch" :disabled="!canLaunch" @click="onLaunch()">
                 <span class="ge-launch-icon">🎯</span>
                 <span class="ge-launch-text">
                     <span class="ge-launch-title">Mit dem BiPo Knecht tracken</span>
@@ -126,24 +125,8 @@
                 </span>
                 <i class="pi pi-angle-right"></i>
             </button>
-            <!-- Mehrere Handys: Lobby per Anstossen, oder einem laufenden Knecht-Spiel mit Code beitreten -->
-            <div v-if="launch && entry === 'both' && isFeatureOn('anstossen')" class="ge-more">
-                <button type="button" class="ge-join" @click="onBump()">
-                    <i class="pi pi-mobile"></i> Jeder mit eigenem Handy? <b>Zum Anstoßen 🍻</b><DevBadge feature="anstossen" />
-                </button>
-                <button type="button" class="ge-join" @click="onJoin()">
-                    <i class="pi pi-sign-in"></i> Spiel läuft schon? <b>Mit PIN beitreten</b><DevBadge feature="anstossen" />
-                </button>
-            </div>
-
-            <!-- Tracken: gleicher Knopf wie beim Eintragen, startet den BiPo Knecht -->
-            <div v-if="entry === 'track'" class="ge-footer">
-                <button type="button" class="ge-button ge-button-save" :disabled="!canLaunch || loading" @click="onLaunch()">
-                    <i v-if="loading" class="pi pi-spin pi-spinner"></i>
-                    <template v-else>{{ canLaunch ? 'Spiel starten' : hasDuplicateNames ? 'Doppelt gewählt' : incompleteLabel }}</template>
-                </button>
-            </div>
-            <div v-else class="ge-footer">
+            <slot name="afterLaunch"></slot>
+            <div class="ge-footer">
                 <button v-if="remove" type="button" class="ge-button ge-button-delete" :disabled="loading" aria-label="Spiel löschen" @click="onDelete()">
                     <i class="pi pi-trash"></i>
                 </button>
@@ -157,13 +140,12 @@
 </template>
 
 <script setup lang="ts">
-import DevBadge from '@/components/shared/DevBadge.vue';
-import { requestBumpPermission } from '@/components/frontend/multiplayer/useBump';
 /**
  * Gemeinsamer Drawer zum Eintragen/Bearbeiten eines Spiels (offene Spiele, Liga, Pokal, Turnier).
  * Standard: Spielersuche pro Platz. Abweichende Auswahl kommt von aussen:
  * - #player: ersetzt die Spielersuche (z.B. Liga-Team-Dropdown)
  * - #top: Inhalt ueber den Seiten (z.B. Pokal-Paarung), setzt die Seiten per setTeams
+ * - #afterLaunch: Inhalt unter dem Knecht-Knopf (z.B. mehrere Handys verbinden)
  * - lockedNames: Namen stehen fest (Turnier, Pokal), nur Treffer werden gewaehlt
  * - launch: Spiel stattdessen live im BiPo Knecht zaehlen
  * - location: Feld fuer den Ort des Spiels, 'detect' ermittelt beim Oeffnen den Standort
@@ -171,7 +153,6 @@ import { requestBumpPermission } from '@/components/frontend/multiplayer/useBump
  */
 import { computed, ref, watch } from 'vue';
 import { useToast } from 'primevue/usetoast';
-import router from '@/router.js';
 import BottomSheet from '@/components/shared/BottomSheet.vue';
 import Avatar from '@/components/shared/Avatar.vue';
 import EloChip from '@/components/shared/EloChip.vue';
@@ -184,7 +165,6 @@ import GameEntryScorePicker from './GameEntryScorePicker.vue';
 import LocationField from './LocationField.vue';
 import { createEmptySides, getScoreChances, getSideName, getSideScore, isImpossibleScore, type GameEntrySide } from './gameEntry';
 import { PUSH_SETTINGS_PATH, usePushNotifications } from '@/components/shared/usePushNotifications';
-import { isFeatureOn } from '@/util/featureFlags';
 
 const MAX_PLAYERS_PER_SIDE = 4;
 
@@ -208,10 +188,7 @@ const props = withDefaults(defineProps<{
     save: (sides: GameEntrySide[], location?: GameLocation | null) => Promise<boolean | void>;
     remove?: () => Promise<boolean | void>;
     launch?: (sides: GameEntrySide[], location?: GameLocation | null) => void;
-    // both: Treffer eintragen oder mit dem Knecht tracken; track: nur Teams waehlen, dann Knecht; result: nur Treffer
-    entry?: 'both' | 'track' | 'result';
 }>(), {
-    entry: 'both',
     title: 'Spiel eintragen',
     sideLabels: () => ['Team 1', 'Team 2'],
     allowDraw: true,
@@ -427,27 +404,6 @@ const missingLabel = computed(() => {
     const parts = missing.flatMap((count, index) => count ? [`${count} Spieler für ${props.sideLabels[index]}`] : []);
     return parts.length ? `Noch ${parts.join(' und ')} wählen` : props.incompleteLabel;
 });
-
-// Code vom anderen Handy: 4 Ziffern = Anstoss-Lobby, sonst Code eines laufenden Knecht-Spiels
-const onJoin = () => {
-    const answer = window.prompt('PIN vom anderen Handy (in der Lobby oder im Knecht-Menü unter „Live“):');
-    if (answer === null) return;
-    const code = answer.trim().replace(/\s/g, '');
-    if (!code) {
-        toast.add({ severity: 'warn', summary: 'Keine PIN eingegeben', detail: 'Die PIN zeigt das andere Handy in der Lobby oder im Knecht-Menü unter „Live“.', life: 4000 });
-        return;
-    }
-    visible.value = false;
-    if (/^\d{4}$/.test(code)) router.push(`/Mitspielen/${code}`);
-    else router.push({ path: '/Knecht', query: { join: code.toUpperCase() } });
-};
-
-// Antippen = Bestaetigung: Sensor gleich freischalten (iPhone fragt hier), die Anstoss-Seite lauscht sofort
-const onBump = () => {
-    requestBumpPermission();
-    visible.value = false;
-    router.push({ path: '/Mitspielen', query: { anstossen: '1' } });
-};
 
 const onLaunch = async () => {
     if (!canLaunch.value || !props.launch || loading.value) return;
@@ -721,28 +677,6 @@ const onLaunch = async () => {
 .ge-elo-down{ color: var(--bp-danger); }
 
 /* ─── BiPo Knecht ─── */
-.ge-more{
-    display: flex;
-    flex-direction: column;
-    margin-top: -4px;
-}
-.ge-join{
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    flex-wrap: wrap;
-    margin-top: -4px;
-    padding: 6px 8px;
-    border: none;
-    background: none;
-    color: var(--bp-text-muted);
-    font: inherit;
-    font-size: 13px;
-    cursor: pointer;
-
-    b { color: var(--main-color); }
-}
 .ge-launch{
     display: flex;
     align-items: center;

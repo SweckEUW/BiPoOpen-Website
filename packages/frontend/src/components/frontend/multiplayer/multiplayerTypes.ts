@@ -36,6 +36,12 @@ export type MpBumpResult =
 
 export const MAX_PLAYERS_PER_TEAM = 3;
 
+// PIN vom anderen Handy: 4 Ziffern = Lobby, 5 Zeichen = laufendes Knecht-Spiel (backend/controllers/LiveGame.ts)
+export const cleanCode = (input: string) => input.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+export const isLobbyCode = (code: string) => /^\d{4}$/.test(code);
+export const isGameCode = (code: string) => /^[A-Z0-9]{5}$/.test(code);
+export const isCode = (code: string) => isLobbyCode(code) || isGameCode(code);
+
 export class MpError extends Error {
     constructor(message: string, public status?: number) {
         super(message);
