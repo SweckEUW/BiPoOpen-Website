@@ -1,6 +1,5 @@
 import { onBeforeUnmount, ref, shallowRef } from 'vue';
 import { RTC_CONFIG, StreamError, getCompleteDescription, joinStream, waitForAnswer } from './streamApi';
-import { createMockStream, isMockGame } from './streamMock';
 
 // Zuschauer: verbindet sich direkt mit dem Kamera-Handy.
 const CONNECT_MS = 25000;
@@ -21,7 +20,6 @@ export const useStreamViewer = () => {
     const stream = shallowRef<MediaStream | null>(null);
     let connection: RTCPeerConnection | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    let stopMock: (() => void) | null = null;
     let run = 0;
 
     const close = (next: ViewerState) => {
@@ -30,8 +28,6 @@ export const useStreamViewer = () => {
         timer = null;
         connection?.close();
         connection = null;
-        stopMock?.();
-        stopMock = null;
         stream.value = null;
         state.value = next;
     };
@@ -44,13 +40,6 @@ export const useStreamViewer = () => {
     const start = async (gameId: string) => {
         close('connecting');
         const current = run;
-        if (isMockGame(gameId)) {
-            const mock = createMockStream();
-            stream.value = mock.stream;
-            stopMock = mock.stop;
-            state.value = 'playing';
-            return;
-        }
         if (typeof RTCPeerConnection === 'undefined') { state.value = 'failed'; return; }
         failAfter(CONNECT_MS);
         try {

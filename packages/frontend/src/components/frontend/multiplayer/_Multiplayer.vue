@@ -410,15 +410,11 @@ onUnmounted(() => {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 2px 9px;
-    border-radius: 999px;
-    background: var(--bp-success-weak);
     color: var(--bp-success-strong);
     font-size: 12px;
     font-weight: 700;
 }
 .mp-status--offline{
-    background: var(--bp-danger-weak);
     color: var(--bp-danger-strong);
 }
 .mp-status-dot{

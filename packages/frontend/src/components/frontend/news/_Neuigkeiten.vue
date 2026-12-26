@@ -89,11 +89,8 @@ const formatDate = (date: string) => new Date(date).toLocaleDateString('de-DE', 
     margin-bottom: 0;
 }
 .nw-dev{
-    padding: 3px 9px;
-    border-radius: 999px;
-    background: #F5A524;
-    color: #0C1E47;
-    font-size: 11px;
+    color: var(--bp-text-muted);
+    font-size: 13px;
     font-weight: 800;
     letter-spacing: .06em;
     text-decoration: none;

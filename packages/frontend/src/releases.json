@@ -131,30 +131,19 @@
         "version": "2.1.1",
         "date": "2026-12-26",
         "push": false,
-        "title": "Neue Stellungen, neue Rekorde & Turniere auf der Karte",
+        "title": "Live zuschauen, neue Stellungen & neue Rekorde",
         "notes": [
-            "BiPo Knecht: neun neue Stellungen, z.B. Mauerfall, Borat und Nord Stream",
-            "Spielerprofil: neue Rekorde „Schnellster Sieg“ für Spiele mit dem BiPo Knecht und „Bester Spieler“ an den meisten Orten",
-            "BiPo Karte: Spiele der BiPo-Open-Turniere zählen beim Stammhaus mit, bester Spieler je Ort ist jetzt der mit der höchsten Siegquote",
-            "Liga, Weltrangliste und Nackte Meilen: Spiele sehen jetzt überall gleich aus und lassen sich mit Spielverlauf öffnen"
+            "Live zuschauen: laufende Spiele haben eine eigene Seite mit dem Spielfeld aus dem BiPo Knecht, Wurf für Wurf. Filmt jemand mit, läuft der Livestream mit Ton direkt darunter",
+            "BiPo Knecht: zehn neue Stellungen, z.B. Mauerfall, Borat, Nord Stream und BH, und neue Bilder für fünf bekannte",
+            "Spielerprofil: neue Rekorde „Schnellster Sieg“ und „Bester Spieler“ an den meisten Orten. Stellungen zählen im Doppel für beide Partner",
+            "BiPo Karte: zehn neue feste Orte und die Trefferzahl je Ort. Turnierspiele zählen beim Stammhaus mit, bester Spieler ist jetzt der mit der höchsten Siegquote",
+            "Spiele sehen jetzt überall gleich aus, auch live, und lassen sich mit Spielverlauf öffnen"
         ],
         "details": [
-            "BiPo Knecht: neue Bilder für Berliner Mauer, Twin Towers, Gazastreifen, Friedrich Merz und Merkel-Raute",
-            "Spielerprofil: Stellungen zählen im Doppel für beide Partner",
-            "BiPo Karte: vier neue feste Orte, je Ort steht jetzt die Zahl der Treffer",
-            "Live-Ticker: laufende Spiele auf Startseite und Karte mit Spielerbildern, Spieltyp und Ort",
             "Final Four: alle Spiele der Serie einzeln",
             "Weltrangliste: letzte Spiele mit Elo-Änderung",
-            "DEV · Spiel filmen: nur im Entwicklermodus. Ein zweites Handy filmt das laufende Knecht-Spiel und speichert Video und Würfe zusammen, als Grundlage für die automatische Wurferkennung"
-        ]
-    },
-    {
-        "version": "2.2.0",
-        "date": "2026-12-26",
-        "title": "Neue Stellung: BH",
-        "draft": true,
-        "notes": [
-            "BiPo Knecht: neue Stellung BH, wenn genau die Merkel-Raute weg ist und der Rest noch steht"
+            "Unterseiten wie Karte, Nackte Meilen und Hall of Fame haben jetzt den gleichen Kopf wie die Ergebnisse",
+            "DEV · Spiel filmen: nur im Entwicklermodus. Ein zweites Handy filmt das Knecht-Spiel, speichert Video und Würfe als Grundlage für die automatische Wurferkennung und kann einen Livestream für bis zu 5 Zuschauer senden"
         ]
     }
 ]

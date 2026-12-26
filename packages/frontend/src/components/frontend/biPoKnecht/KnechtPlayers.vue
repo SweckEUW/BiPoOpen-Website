@@ -25,7 +25,7 @@
                 type="button"
                 class="kn-player"
                 :class="getPlayerClass(playerIndex)"
-                :disabled="!isActive || !game.allowedThrowers.value.includes(playerIndex)"
+                :disabled="readonly || !isActive || !game.allowedThrowers.value.includes(playerIndex)"
                 @click="choosePlayer(playerIndex)"
             >
                 <Avatar :name="player.name" :avatarImage="team.players.length === 1 ? team.logo : undefined" class="kn-player-avatar" />
@@ -58,6 +58,7 @@ const props = defineProps<{
     teamIndex: number;
     rotated?: boolean;
     compact?: boolean;
+    readonly?: boolean;     // nur zuschauen (Live-Seite)
 }>();
 
 const state = computed(() => props.game.state.value);
@@ -85,8 +86,8 @@ const markHintSeen = () => {
     hintSeen.value = true;
     try { localStorage.setItem(HINT_KEY, '1'); } catch { /* privater Modus: Hinweis kommt beim naechsten Mal wieder */ }
 };
-const showThrowerHint = computed(() => !hintSeen.value && isActive.value && props.game.allowedThrowers.value.length > 1);
-watch(() => props.game.isOver.value, over => { if (over) markHintSeen(); });
+const showThrowerHint = computed(() => !props.readonly && !hintSeen.value && isActive.value && props.game.allowedThrowers.value.length > 1);
+watch(() => props.game.isOver.value, over => { if (over && !props.readonly) markHintSeen(); });
 
 const choosePlayer = (playerIndex: number) => {
     if (playerIndex !== props.game.selectedPlayer.value && props.game.allowedThrowers.value.includes(playerIndex)) markHintSeen();
@@ -105,10 +106,14 @@ const hotPlayers = computed(() => team.value.players
     .map((player, playerIndex) => ({ playerIndex, name: player.name, fire: getFire(playerIndex) }))
     .filter(entry => entry.fire !== 'normal'));
 
+// Zuschauer: solange beide werfen koennten, ist noch nicht bekannt, wer wirft
+const isThrower = (playerIndex: number) => isActive.value && props.game.selectedPlayer.value === playerIndex
+    && (!props.readonly || props.game.allowedThrowers.value.length === 1);
+
 const getPlayerClass = (playerIndex: number) => {
     const allowed = props.game.allowedThrowers.value.includes(playerIndex);
     return {
-        'kn-player--selected': isActive.value && props.game.selectedPlayer.value === playerIndex,
+        'kn-player--selected': isThrower(playerIndex),
         'kn-player--done': isActive.value && props.game.playersDone.value.includes(playerIndex),
         'kn-player--locked': isActive.value && !allowed,
         'kn-player--heating-up': getFire(playerIndex) === 'heating-up',
@@ -122,7 +127,7 @@ const getPlayerLine = (playerIndex: number) => {
     const parts = [`${points} getroffen`];
     if (streak > 0) parts.push(`Serie ${streak}`);
     if (isActive.value && props.game.playersDone.value.includes(playerIndex)) parts.push('hat geworfen');
-    else if (isActive.value && props.game.selectedPlayer.value === playerIndex) parts.push('wirft');
+    else if (isThrower(playerIndex)) parts.push('wirft');
     return parts.join(' · ');
 };
 </script>

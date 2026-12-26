@@ -43,7 +43,7 @@ export const FEATURES = {
     },
     karte: {
         title: 'Karte & Standort',
-        description: 'Standort beim Eintragen, Karte „Hier wird gespielt“ mit Heatmap, Kachel auf der Startseite und „Lieblingsorte“ im Spielerprofil.',
+        description: 'Standort beim Eintragen, „BiPo Karte“ mit Heatmap, Kachel auf der Startseite und „Lieblingsorte“ im Spielerprofil.',
         release: '2.1.0',
     },
     aufnahme: {
@@ -53,8 +53,8 @@ export const FEATURES = {
         release: '2.2.0',
     },
     stream: {
-        title: 'Livestream',
-        description: 'Das Kamera-Handy überträgt das Spiel live, zu sehen direkt in der Live-Kachel auf der Startseite und im Live-Ticker. Senden: unter „Spiel filmen“ auf „Livestream starten“.',
+        title: 'Livestream senden',
+        description: 'Das Kamera-Handy überträgt das Spiel live: unter „Spiel filmen“ auf „Livestream starten“. Zuschauen können alle, auf der Live-Seite des Spiels unter dem Spielfeld.',
         release: '2.3.0',
     },
 } satisfies Record<string, { title: string; description: string; release: string; path?: string }>;
@@ -69,16 +69,15 @@ export const isReleased = (key: FeatureKey) => publishedReleases.some(release =>
 
 // ─── Entwicklermodus (nur dieses Geraet) ───
 const STORAGE_KEY = 'bipo_dev_features';
-// streamMock: Beispiel-Spiel mit Platzhalter-Livestream auf der Startseite
-type DevState = { enabled: boolean; features: Partial<Record<FeatureKey, boolean>>; streamMock: boolean };
+type DevState = { enabled: boolean; features: Partial<Record<FeatureKey, boolean>> };
 
 const load = (): DevState => {
     try {
         const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '') as Partial<DevState>;
-        return { enabled: !!stored.enabled, features: stored.features ?? {}, streamMock: !!stored.streamMock };
+        return { enabled: !!stored.enabled, features: stored.features ?? {} };
     } catch {
         // Dev-Server: Entwicklermodus von Anfang an an
-        return { enabled: isDemoMode, features: {}, streamMock: false };
+        return { enabled: isDemoMode, features: {} };
     }
 };
 
@@ -102,12 +101,6 @@ export const setFeature = (key: FeatureKey, on: boolean) => {
 };
 
 export const isFeatureOn = (key: FeatureKey) => isReleased(key) || (devState.enabled && isFeatureToggledOn(key));
-
-export const setStreamMock = (on: boolean) => {
-    devState.streamMock = on;
-    save();
-};
-export const isStreamMockOn = () => devState.enabled && devState.streamMock && isFeatureOn('stream');
 
 // Nur im Entwicklermodus zu sehen (an, aber noch nicht veroeffentlicht): dann bekommt das Element ein kleines DEV.
 // Mehrere Features: sichtbar, wenn eines an ist - DEV nur, solange keines davon veroeffentlicht ist.

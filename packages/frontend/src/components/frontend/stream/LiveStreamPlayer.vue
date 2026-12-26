@@ -1,10 +1,9 @@
 <template>
-    <!-- Livestream zu einem Live-Spiel: ein Tipp, dann laeuft das Bild an Ort und Stelle -->
+    <!-- Livestream auf der Live-Seite: startet von selbst (ohne Ton), nach dem Schliessen mit einem Tipp -->
     <div v-if="isVisible" class="LiveStreamPlayer">
-        <button v-if="state === 'idle'" type="button" class="ls-start" @click="start(game.id)">
+        <button v-if="state === 'idle'" type="button" class="ls-start" @click="open">
             <span class="ls-play" aria-hidden="true"><i class="pi pi-play"></i></span>
             <span>Livestream ansehen</span>
-            <DevBadge feature="stream" />
         </button>
 
         <div v-else ref="boxRef" class="ls-box">
@@ -34,9 +33,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import DevBadge from '@/components/shared/DevBadge.vue';
-import { isFeatureOn } from '@/util/featureFlags';
+import { computed, onMounted, ref, watch } from 'vue';
 import type { LiveGame } from '../biPoKnecht/knechtLive';
 import { useStreamViewer } from './useStreamViewer';
 
@@ -49,8 +46,9 @@ const MESSAGES = {
 };
 
 const { state, stream, start, close } = useStreamViewer();
+// Zuschauen kann jeder, nur das Senden (Spiel filmen) ist noch im Entwicklermodus.
 // Laufendes Bild bleibt, auch wenn das Spiel gerade ohne Stream gemeldet wird
-const isVisible = computed(() => isFeatureOn('stream') && (!!props.game.stream || state.value !== 'idle'));
+const isVisible = computed(() => !!props.game.stream || state.value !== 'idle');
 
 const videoRef = ref<HTMLVideoElement | null>(null);
 const boxRef = ref<HTMLElement | null>(null);
@@ -62,17 +60,23 @@ watch([stream, videoRef], () => {
     if (stream.value) videoRef.value.play().catch(() => {});
 });
 
+let closed = false;
 const stop = () => {
+    closed = true;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     muted.value = true;
     close('idle');
 };
 
-// Kamera hat den Stream beendet oder neu gestartet
+const open = () => {
+    closed = false;
+    start(props.game.id);
+};
+onMounted(() => { if (props.game.stream) start(props.game.id); });
+// Kamera hat den Stream gestartet, neu gestartet oder beendet
 watch(() => props.game.stream?.id, (id, before) => {
-    if (!before || state.value === 'idle') return;
-    if (id) start(props.game.id);
-    else close('ended');
+    if (id && !closed) start(props.game.id);
+    else if (before && state.value !== 'idle') close('ended');
 });
 
 // iPhones koennen nur das Video selbst im Vollbild zeigen

@@ -2,7 +2,7 @@
     <div
         ref="root"
         class="KnechtRack"
-        :class="[`kn-rack--${direction}`, { 'kn-rack--target': isTarget, 'kn-rack--waiting': !isTarget, 'kn-rack--rotated': rotated, 'kn-rack--picking': !!game.pick.value, 'kn-rack--hold': holdEnabled }]"
+        :class="[`kn-rack--${direction}`, { 'kn-rack--target': isTarget, 'kn-rack--waiting': !isTarget, 'kn-rack--rotated': rotated, 'kn-rack--picking': !!game.pick.value, 'kn-rack--hold': holdEnabled, 'kn-rack--readonly': readonly }]"
         :style="{ '--kn-team-color': getTeamColor(game.match, teamIndex) }"
         @click="onTableClick"
         @pointerdown.capture="onPointerDown"
@@ -12,7 +12,7 @@
         @contextmenu="onContextMenu"
     >
         <!-- Hinter den Bechern: Airball (Ball ueber den Tisch) -->
-        <div v-if="isTarget" class="kn-zone kn-zone-airball" @click.stop="onAirballClick">
+        <div v-if="isTarget && !readonly" class="kn-zone kn-zone-airball" @click.stop="onAirballClick">
             <span class="kn-zone-label"><KnechtIcon name="airball" /> Airball</span>
         </div>
 
@@ -24,7 +24,7 @@
                     type="button"
                     class="kn-cup"
                     :class="getCupClass(cup)"
-                    :disabled="!isTarget"
+                    :disabled="!isTarget || readonly"
                     :data-cup="cup"
                     :aria-label="`Becher ${cup + 1}`"
                     @click.stop="onCupClick(cup, $event)"
@@ -48,7 +48,7 @@
         </div>
 
         <!-- Vor und neben den Bechern: Nullwurf -->
-        <div class="kn-front">
+        <div v-if="!readonly" class="kn-front">
             <span v-if="isTarget && !game.pick.value" class="kn-zone-label kn-zone-label-miss">
                 <template v-if="bounceStep === 'spot'"><KnechtIcon name="bouncer" /> Bouncer · tippe, wo der Ball aufkam</template>
                 <template v-else-if="bounceStep === 'cup'"><KnechtIcon name="bouncer" /> Bouncer · in welchen Becher? (daneben = Nullwurf)</template>
@@ -99,6 +99,7 @@ const props = defineProps<{
     rotated?: boolean;                              // Spielermodus: fuer das Team am anderen Tischende gedreht
     owners?: Map<number, CupRemoval> | null;        // mehrere Handys: wer welchen Becher abgeraeumt hat
     showDrinkers?: boolean;                         // eigene Becher: wer sie trinken muss
+    readonly?: boolean;                             // nur zuschauen (Live-Seite): ohne Eingabeflaechen
     pro?: boolean;                                  // Knecht Pro: Bouncer in zwei Tipps (Aufprall, dann Becher)
 }>();
 
@@ -449,6 +450,9 @@ onBeforeUnmount(cancelHold);
     background: var(--bp-fill-strong);
     box-shadow: inset 0 0 0 1.5px rgba(31, 35, 40, .08);
 }
+.kn-rack--readonly{
+    pointer-events: none;
+}
 .kn-rack--waiting{
     background: var(--bp-fill-soft);
     filter: grayscale(.85);
@@ -521,6 +525,14 @@ onBeforeUnmount(cancelHold);
 .kn-rack--waiting.kn-rack--right .kn-pyramid{
     --kn-cup: min(12cqw, 11.5cqh);
 }
+
+/* Nur zuschauen: ohne Eingabeflaechen darf das Dreieck den Tisch ausfuellen */
+.kn-rack--readonly .kn-pyramid{ --kn-cup: min(16.5cqw, 18cqh); }
+.kn-rack--readonly.kn-rack--waiting .kn-pyramid{ --kn-cup: min(14cqw, 17cqh); }
+.kn-rack--readonly.kn-rack--left .kn-pyramid,
+.kn-rack--readonly.kn-rack--right .kn-pyramid{ --kn-cup: min(17cqw, 18cqh); }
+.kn-rack--readonly.kn-rack--waiting.kn-rack--left .kn-pyramid,
+.kn-rack--readonly.kn-rack--waiting.kn-rack--right .kn-pyramid{ --kn-cup: min(15cqw, 13cqh); }
 
 .kn-row{
     display: flex;

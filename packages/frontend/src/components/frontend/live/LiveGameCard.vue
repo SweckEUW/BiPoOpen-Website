@@ -9,10 +9,10 @@
                 <span v-if="view.minute !== null" class="hl-minute">{{ view.minute }}'</span>
             </template>
             <template #bottom>
-                <LiveStreamPlayer v-if="!selectable" :game="game" class="hl-stream"/>
                 <!-- Die Flaeche des Links bzw. Knopfs liegt ueber der ganzen Kachel -->
                 <component :is="selectable ? 'button' : RouterLink" v-bind="selectable ? { type: 'button' } : { to: `/Live/${game.id}` }" class="hl-open" :aria-label="`${view.teamNames.join(' gegen ')} ${selectable ? 'auswählen' : 'live verfolgen'}`" @click="selectable && emit('select')">
                     <span class="hl-status">
+                        <span v-if="game.stream" class="hl-stream"><i class="pi pi-video" aria-hidden="true"></i> Livestream</span>
                         <span>{{ view.phase }}</span>
                         <span v-if="view.lastAction" class="hl-last">{{ view.lastAction }}</span>
                     </span>
@@ -28,7 +28,6 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import MatchElement from '@/components/shared/MatchElement/MatchElement.vue';
 import type { LiveGame } from '@/components/frontend/biPoKnecht/knechtLive';
-import LiveStreamPlayer from '../stream/LiveStreamPlayer.vue';
 import { getLiveView } from './liveView';
 
 const props = defineProps<{ game: LiveGame; selectable?: boolean }>();
@@ -44,9 +43,7 @@ const match = computed<Match>(() => ({ ...view.value.match, _id: props.game.id }
     min-width: 0;
 }
 .LiveGameCard :deep(.Match){ margin-bottom: 0; }
-/* Ort und Livestream bleiben einzeln antippbar */
-.hl-stream{ margin: 4px 0; }
-.hl-stream,
+/* Ort bleibt einzeln antippbar */
 .LiveGameCard :deep(.mt-place){
     position: relative;
     z-index: 2;
@@ -87,6 +84,14 @@ const match = computed<Match>(() => ({ ...view.value.match, _id: props.game.id }
     flex-wrap: wrap;
     gap: 2px 10px;
     min-width: 0;
+}
+/* Kamera laeuft: zu sehen auf der Live-Seite */
+.hl-stream{
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 800;
+    color: #C9343A;
 }
 .hl-last{ color: var(--bp-text); }
 /* Pausiert: Inhalt gedaempft, rundes Pause-Symbol in der Mitte (Farben der Seite) */

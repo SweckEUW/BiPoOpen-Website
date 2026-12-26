@@ -291,7 +291,8 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
 
     // Stand vom anderen Handy uebernehmen. Kamen nur neue Wuerfe dazu, laufen deren Animationen und Toene
     // auch hier (zwei Handys: beide sehen Bombe, On Fire & Co.). Korrekturen im Verlauf bleiben still.
-    const syncActions = (remote: KnechtAction[]): string | null => {
+    // quiet: ohne Ton (Zuschauer auf der Live-Seite)
+    const syncActions = (remote: KnechtAction[], quiet = false): string | null => {
         const current = actions.value;
         const appended = remote.length > current.length && current.every((action, index) => JSON.stringify(action) === JSON.stringify(remote[index]));
         const error = replaceActions(remote);
@@ -305,7 +306,7 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         if (!appended || remote.length - current.length > 3 || !fresh.length) return null;
         const list = fresh.flatMap(({ action, index }) => celebrationsFor(getStateAfter(index), getStateAfter(index + 1), action, remote[index - 1]));
         const last = fresh[fresh.length - 1];
-        playFeedback(getStateAfter(last.index + 1), last.action);
+        playFeedback(getStateAfter(last.index + 1), last.action, quiet);
         celebrate(list);
         return null;
     };

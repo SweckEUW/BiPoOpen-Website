@@ -5,7 +5,7 @@
         <PlaceMapPreview v-else :places="places" />
         <div class="hp-bar">
             <div class="hp-text">
-                <div class="hp-title">Hier wird gespielt<DevBadge feature="karte" /></div>
+                <div class="hp-title">BiPo Karte<DevBadge feature="karte" /></div>
                 <div class="hp-subtitle"><span v-if="livePlaces.length" class="hp-dot"></span>{{ subtitle }}</div>
             </div>
             <span class="hp-button"><i class="pi pi-map"></i> Karte</span>
