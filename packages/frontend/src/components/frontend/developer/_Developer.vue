@@ -50,6 +50,19 @@
                 </div>
             </section>
 
+            <!-- Oberflaeche ansehen, ohne dass jemand spielt und filmt -->
+            <section v-if="isFeatureOn('stream') && devState.enabled" class="dv-card">
+                <h2 class="dv-card-title">Beispiel</h2>
+                <div class="dv-row">
+                    <div class="dv-row-text dv-row-text--toggle" @click="setStreamMock(!devState.streamMock)">
+                        <div class="dv-row-title">Live-Spiel mit Livestream</div>
+                        <div class="dv-row-sub">Zeigt auf der Startseite ein erfundenes Live-Spiel mit einem Platzhalter statt echtem Video. Nur auf diesem Gerät.</div>
+                        <router-link v-if="devState.streamMock" to="/" class="dv-open" @click.stop>Startseite öffnen <i class="pi pi-chevron-right"></i></router-link>
+                    </div>
+                    <button type="button" role="switch" class="dv-switch" :aria-checked="devState.streamMock" aria-label="Beispiel: Live-Spiel mit Livestream" @click="setStreamMock(!devState.streamMock)"></button>
+                </div>
+            </section>
+
             <!-- Update-Push -->
             <section class="dv-card">
                 <h2 class="dv-card-title">Update-Push</h2>
@@ -94,8 +107,8 @@
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-    FEATURES, buildReleasePush, devState, draftReleases, isFeatureToggledOn, isReleased, publishedReleases,
-    setDevMode, setFeature, type FeatureKey,
+    FEATURES, buildReleasePush, devState, draftReleases, isFeatureOn, isFeatureToggledOn, isReleased, publishedReleases,
+    setDevMode, setFeature, setStreamMock, type FeatureKey,
 } from '@/util/featureFlags';
 
 const router = useRouter();

@@ -48,7 +48,7 @@
                     <div class="rc-fields">
                         <label v-if="camera.cameras.value.length > 1" class="rc-field">
                             <span>Kamera</span>
-                            <select :value="camera.cameraId.value" :disabled="isBusy" @change="camera.openCamera(($event.target as HTMLSelectElement).value)">
+                            <select :value="camera.cameraId.value" :disabled="isActive" @change="camera.openCamera(($event.target as HTMLSelectElement).value)">
                                 <option v-for="entry in camera.cameras.value" :key="entry.id" :value="entry.id">{{ entry.label }}</option>
                             </select>
                         </label>
@@ -87,8 +87,20 @@
 
                     <button v-if="!isBusy" type="button" class="rc-button rc-button--record" :disabled="!canStart" @click="start"><span class="rc-dot"></span> Aufnahme starten</button>
                     <button v-else type="button" class="rc-button rc-button--record" :disabled="camera.state.value !== 'recording'" @click="camera.stop()">{{ camera.state.value === 'saving' ? 'Wird gespeichert …' : 'Aufnahme beenden' }}</button>
-                    <button v-if="!isBusy" type="button" class="rc-button" @click="chooseOther">Anderes Spiel wählen</button>
-                    <p v-if="!isBusy" class="rc-text">Alle im Bild sollten einverstanden sein. Aufgenommen wird ohne Ton, und das Video bleibt auf diesem Handy.</p>
+
+                    <!-- Livestream: unabhaengig von der Aufnahme, zu sehen ist er fuer alle auf der Webseite -->
+                    <template v-if="isFeatureOn('stream')">
+                        <button v-if="!isLive" type="button" class="rc-button" :disabled="!canStart || broadcast.state.value !== 'off'" @click="startStream"><i class="pi pi-wifi"></i> {{ broadcast.state.value === 'starting' ? 'Startet …' : 'Livestream starten' }}<DevBadge feature="stream" /></button>
+                        <div v-else class="rc-stream">
+                            <div class="rc-status" aria-live="polite"><b>Livestream läuft</b><span>{{ broadcast.viewers.value }} von {{ MAX_VIEWERS }} Zuschauern</span></div>
+                            <div class="rc-actions">
+                                <button type="button" class="rc-button rc-button--live" @click="broadcast.stop()">Livestream beenden</button>
+                                <button v-if="broadcast.hasAudio.value" type="button" class="rc-button" :aria-pressed="broadcast.muted.value" @click="broadcast.setMuted(!broadcast.muted.value)">{{ broadcast.muted.value ? 'Ton wieder an' : 'Ton stummschalten' }}</button>
+                            </div>
+                        </div>
+                    </template>
+                    <button v-if="!isActive" type="button" class="rc-button" @click="chooseOther">Anderes Spiel wählen</button>
+                    <p v-if="!isBusy" class="rc-text">Alle im Bild sollten einverstanden sein. Aufgenommen wird ohne Ton, und die Aufnahme bleibt auf diesem Handy.<template v-if="isFeatureOn('stream')"> Der Livestream ist mit Ton für alle auf der Webseite zu sehen.</template></p>
                 </div>
             </template>
 
@@ -121,9 +133,12 @@ import PageHeader from '@/components/shared/PageHeader.vue';
 import { useGrayPage } from '@/components/shared/useGrayPage';
 import { isFeatureOn } from '@/util/featureFlags';
 import { getTeamName } from '../biPoKnecht/KnechtUtilFunctions';
+import { releaseWakeLock, requestWakeLock } from '../biPoKnecht/knechtScreen';
 import LiveGameCard from '../live/LiveGameCard.vue';
 import { useLiveGames } from '../live/useLiveGames';
+import { MAX_VIEWERS, useStreamBroadcast } from '../stream/useStreamBroadcast';
 import { createRecordingLog } from './recordingLog';
+import { setRecording } from './recordingState';
 import { deleteRecording, downloadFile, downloadRecording, getFreeSpace, listRecordings, type SavedRecording } from './recordingStorage';
 import { VIDEO_BITS_PER_SECOND, useCameraRecorder } from './useCameraRecorder';
 import { useRecordedGame } from './useRecordedGame';
@@ -173,8 +188,33 @@ const numberOf = (event: Event) => Number((event.target as HTMLInputElement | HT
 const formatNumber = (value: number) => value.toLocaleString('de-DE', { maximumFractionDigits: 1 });
 
 const isBusy = computed(() => camera.state.value !== 'idle');
-const canStart = computed(() => !!camera.stream.value && !!recorded.game.value && !isGameOver.value);
 const isGameOver = computed(() => recorded.game.value?.status === 'done' || recorded.game.value?.status === 'aborted');
+const canStart = computed(() => !!camera.stream.value && !!recorded.game.value && !isGameOver.value);
+
+// ─── Livestream ───
+const broadcast = useStreamBroadcast(message => toast.add({ severity: 'error', summary: 'Livestream', detail: message, life: 8000 }));
+const isLive = computed(() => broadcast.state.value === 'live');
+// Aufnahme oder Livestream laeuft: Kamera nicht wechseln, Seite nicht aus Versehen verlassen
+const isActive = computed(() => isBusy.value || broadcast.state.value !== 'off');
+const startStream = () => { if (canStart.value) broadcast.start(liveId.value, camera.stream.value!); };
+// Kamera ausgefallen: kein Standbild senden
+watch(camera.cameraMessage, (message) => { if (message) broadcast.stop(); });
+// Spiel vorbei: noch kurz jubeln, dann nicht versehentlich weitersenden
+const STREAM_AFTER_GAME_MS = 60000;
+let streamEnd: ReturnType<typeof setTimeout> | null = null;
+watch(() => isGameOver.value && isLive.value, (ending) => {
+    if (streamEnd) clearTimeout(streamEnd);
+    streamEnd = ending ? setTimeout(broadcast.stop, STREAM_AFTER_GAME_MS) : null;
+});
+// Bildschirm bleibt an und die Seite laedt nicht neu, solange eines von beiden laeuft. Die Aufnahme regelt das selbst,
+// gibt es an ihrem Ende aber frei
+watch([isLive, camera.state], ([live, state]) => {
+    if (state !== 'idle') return;
+    setRecording(live);
+    if (live) requestWakeLock();
+    else releaseWakeLock();
+}, { flush: 'sync' });
+
 const isPortrait = computed(() => !!camera.settings.value && camera.settings.value.height > camera.settings.value.width);
 
 const gameStatus = computed(() => {
@@ -196,6 +236,7 @@ const chooseOther = () => {
     recorded.stop();
     camera.closeCamera();
     leftTeam.value = null;
+    broadcast.stop();
     liveId.value = '';
 };
 
@@ -250,8 +291,8 @@ const remove = async (recording: SavedRecording) => {
 };
 
 // Nicht aus Versehen verlassen
-const warnUnload = (event: BeforeUnloadEvent) => { if (isBusy.value) event.preventDefault(); };
-onBeforeRouteLeave(() => !isBusy.value || confirm('Die Aufnahme läuft noch. Beenden und Seite verlassen?'));
+const warnUnload = (event: BeforeUnloadEvent) => { if (isActive.value) event.preventDefault(); };
+onBeforeRouteLeave(() => !isActive.value || confirm(`${isBusy.value ? 'Die Aufnahme' : 'Der Livestream'} läuft noch. Beenden und Seite verlassen?`));
 
 let timer: ReturnType<typeof setInterval> | null = null;
 onMounted(() => {
@@ -263,6 +304,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
     window.removeEventListener('beforeunload', warnUnload);
     if (timer) clearInterval(timer);
+    if (streamEnd) clearTimeout(streamEnd);
 });
 </script>
 
@@ -388,6 +430,14 @@ onBeforeUnmount(() => {
     height: 44px;
     accent-color: var(--main-color);
 }
+.rc-stream{
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--bp-border);
+    border-radius: 14px;
+}
 .rc-button{
     display: flex;
     align-items: center;
@@ -409,6 +459,10 @@ onBeforeUnmount(() => {
     border-color: #C9343A;
     background: #C9343A;
     color: white;
+}
+.rc-button--live{
+    border-color: #C9343A;
+    color: #C9343A;
 }
 .rc-button:disabled{
     opacity: .5;

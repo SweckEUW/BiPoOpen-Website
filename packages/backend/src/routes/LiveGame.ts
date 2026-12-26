@@ -1,5 +1,6 @@
 import express from "express";
 import controller from "../controllers/LiveGame";
+import stream from "../controllers/LiveStream";
 
 const router = express.Router();
 
@@ -16,5 +17,11 @@ router.post("/:id/release", controller.release);
 router.post("/:id/finish", controller.finish);
 router.post("/:id/kick", controller.kick);
 router.post("/:id/leave", controller.leave);
+router.post("/:id/stream/start", stream.start);
+router.post("/:id/stream/stop", stream.stop);
+router.post("/:id/stream/poll", stream.poll);
+router.post("/:id/stream/answer", stream.answer);
+router.post("/:id/stream/join", stream.join);
+router.post("/:id/stream/answered", stream.answered);
 
 export = router;

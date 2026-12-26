@@ -22,6 +22,7 @@ export type LiveGame = {
     pausedBy?: string | null;   // wer pausiert hat
     pauseReady?: string[];      // mehrere Handys: wer nach der Pause bereit ist (Handy-ids)
     updatedAt: number;
+    stream?: { id: string; audio: boolean; startedAt: number } | null;     // Livestream vom Kamera-Handy
 };
 
 // Schreibrecht eines Handys fuer ein Live-Spiel (wird mit dem laufenden Spiel im Browser gespeichert)
@@ -42,7 +43,7 @@ export class LiveJoinError extends Error {
     constructor(public reason: 'not-found' | 'taken' | 'full') { super(reason); }
 }
 
-const url = (path: string) => isDemoMode ? `${window.location.origin}/__live/${path}` : `live/${path}`;
+export const liveUrl = (path: string) => isDemoMode ? `${window.location.origin}/__live/${path}` : `live/${path}`;
 
 const toBinding = (data: any, game: LiveGame): LiveBinding => {
     const device = game.devices.find(entry => entry.id === data.deviceId);
@@ -51,7 +52,7 @@ const toBinding = (data: any, game: LiveGame): LiveBinding => {
 
 // name: wer dieses Handy hat (Anzeige bei den anderen), binding: wofuer es eintraegt
 export const createLiveGame = async (match: Match, progress: LiveProgress, device: { name: string | null } & Partial<LiveDeviceBinding> = { name: null }) => {
-    const { data } = await axios.post(url('create'), { match, ...progress, device });
+    const { data } = await axios.post(liveUrl('create'), { match, ...progress, device });
     const game = data.game as LiveGame;
     return { game, binding: toBinding(data, game) };
 };
@@ -64,7 +65,7 @@ const toJoinError = (error: any) => {
 // Beitreten, Schritt 1: Teams und belegte Plaetze zum Code ansehen
 export const peekLiveGame = async (code: string) => {
     try {
-        const { data } = await axios.post(url('peek'), { code });
+        const { data } = await axios.post(liveUrl('peek'), { code });
         return data.game as LiveGame;
     } catch (error) {
         throw toJoinError(error);
@@ -74,7 +75,7 @@ export const peekLiveGame = async (code: string) => {
 // Schritt 2: als Spieler oder Tischende beitreten
 export const joinLiveGame = async (code: string, device: { name: string | null } & LiveDeviceBinding) => {
     try {
-        const { data } = await axios.post(url('join'), { code, device });
+        const { data } = await axios.post(liveUrl('join'), { code, device });
         const game = data.game as LiveGame;
         return { game, binding: toBinding(data, game) };
     } catch (error) {
@@ -85,7 +86,7 @@ export const joinLiveGame = async (code: string, device: { name: string | null }
 // Eigenes Handy umstellen (anderer Spieler / anderes Tischende). Wirft LiveJoinError('taken').
 export const bindLiveDevice = async (binding: LiveBinding, target: LiveDeviceBinding) => {
     try {
-        const { data } = await axios.post(url(`${binding.id}/bind`), { token: binding.token, ...target });
+        const { data } = await axios.post(liveUrl(`${binding.id}/bind`), { token: binding.token, ...target });
         return data.game as LiveGame;
     } catch (error) {
         throw toJoinError(error);
@@ -94,19 +95,19 @@ export const bindLiveDevice = async (binding: LiveBinding, target: LiveDeviceBin
 
 // Ein anderes Handy trennen (z.B. Akku leer): seine Spieler traegt dann wieder jedes Handy mit ein
 export const kickLiveDevice = async (binding: LiveBinding, deviceId: string) => {
-    const { data } = await axios.post(url(`${binding.id}/kick`), { token: binding.token, deviceId });
+    const { data } = await axios.post(liveUrl(`${binding.id}/kick`), { token: binding.token, deviceId });
     return data.game as LiveGame;
 };
 
 // Dieses Handy steigt aus, das Spiel laeuft auf den anderen weiter
 export const leaveLiveGame = async (binding: LiveBinding) => {
-    try { await axios.post(url(`${binding.id}/leave`), { token: binding.token }); } catch { /* egal: Platz verfaellt mit dem Spiel */ }
+    try { await axios.post(liveUrl(`${binding.id}/leave`), { token: binding.token }); } catch { /* egal: Platz verfaellt mit dem Spiel */ }
 };
 
 // Eintragen: nur ein Handy gleichzeitig. ok false = ein anderes Handy traegt schon ein (game = aktueller Stand)
 export const claimLiveGame = async (binding: LiveBinding): Promise<{ ok: boolean; game: LiveGame | null }> => {
     try {
-        const { data } = await axios.post(url(`${binding.id}/claim`), { token: binding.token });
+        const { data } = await axios.post(liveUrl(`${binding.id}/claim`), { token: binding.token });
         return { ok: true, game: data.game };
     } catch (error: any) {
         return { ok: false, game: error?.response?.data?.game ?? null };
@@ -115,7 +116,7 @@ export const claimLiveGame = async (binding: LiveBinding): Promise<{ ok: boolean
 
 export const releaseLiveGame = async (binding: LiveBinding): Promise<LiveGame | null> => {
     try {
-        const { data } = await axios.post(url(`${binding.id}/release`), { token: binding.token });
+        const { data } = await axios.post(liveUrl(`${binding.id}/release`), { token: binding.token });
         return data.game as LiveGame;
     } catch {
         return null;
@@ -124,7 +125,7 @@ export const releaseLiveGame = async (binding: LiveBinding): Promise<LiveGame | 
 
 export const getLiveGame = async (id: string): Promise<LiveGame | null> => {
     try {
-        const { data } = await axios.get(url(id));
+        const { data } = await axios.get(liveUrl(id));
         return data.game as LiveGame;
     } catch {
         return null;
@@ -137,7 +138,7 @@ export const getLiveGame = async (id: string): Promise<LiveGame | null> => {
 export type LiveWaitResult = { game: LiveGame } | { unchanged: true } | 'unsupported' | null;
 export const waitForLiveGame = async (id: string, since: number, waitMs: number): Promise<LiveWaitResult> => {
     try {
-        const { data } = await axios.post(url(`${id}/wait`), { since, wait: waitMs }, { timeout: waitMs + 10000 });
+        const { data } = await axios.post(liveUrl(`${id}/wait`), { since, wait: waitMs }, { timeout: waitMs + 10000 });
         if (data?.unchanged) return { unchanged: true };
         return data?.game ? { game: data.game as LiveGame } : null;
     } catch (error: any) {
@@ -149,7 +150,7 @@ export const waitForLiveGame = async (id: string, since: number, waitMs: number)
 
 export const listLiveGames = async (): Promise<LiveGame[]> => {
     try {
-        const { data } = await axios.get(url('list'));
+        const { data } = await axios.get(liveUrl('list'));
         return data.games as LiveGame[];
     } catch {
         return [];
@@ -159,7 +160,7 @@ export const listLiveGames = async (): Promise<LiveGame[]> => {
 // Neuer Stand: ok mit neuem Serverstand, oder conflict mit dem Stand des anderen Handys
 export const syncLiveGame = async (binding: LiveBinding, progress: LiveProgress): Promise<{ ok: true; game: LiveGame } | { ok: false; game: LiveGame | null }> => {
     try {
-        const { data } = await axios.post(url(`${binding.id}/sync`), { token: binding.token, baseVersion: binding.version, ...progress });
+        const { data } = await axios.post(liveUrl(`${binding.id}/sync`), { token: binding.token, baseVersion: binding.version, ...progress });
         return { ok: true, game: data.game };
     } catch (error: any) {
         if (error?.response?.status === 409) return { ok: false, game: error.response.data.game };
@@ -168,7 +169,7 @@ export const syncLiveGame = async (binding: LiveBinding, progress: LiveProgress)
 };
 
 export const finishLiveGame = async (binding: LiveBinding, status: 'done' | 'aborted') => {
-    try { await axios.post(url(`${binding.id}/finish`), { token: binding.token, status }); } catch { /* egal: verschwindet nach 2 h von selbst */ }
+    try { await axios.post(liveUrl(`${binding.id}/finish`), { token: binding.token, status }); } catch { /* egal: verschwindet nach 2 h von selbst */ }
 };
 
 // Gespeicherte Bindung aus einer frueheren Version (erstes/zweites Handy) passt nicht mehr

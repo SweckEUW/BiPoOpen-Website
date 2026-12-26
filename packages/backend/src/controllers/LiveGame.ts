@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import crypto from "crypto";
 import LiveGame from "../models/LiveGame";
+import { STREAM_ALIVE_MS } from "./LiveStream";
 
 // Live-Spiele: nach dieser Zeit ohne Aenderung gilt ein Spiel als verlassen und wird abgeraeumt
 const STALE_MS = 2 * 60 * 60 * 1000;
@@ -41,6 +42,7 @@ const toPublic = (game: any) => ({
     pausedBy: game.paused ? game.pausedBy ?? null : null,
     pauseReady: game.paused ? game.pauseReady ?? [] : [],
     updatedAt: game.updatedAt,
+    stream: game.stream && game.stream.seenAt > Date.now() - STREAM_ALIVE_MS ? { id: game.stream.id, audio: game.stream.audio, startedAt: game.stream.startedAt } : null,
 });
 
 const isValidPayload = (body: any) =>
