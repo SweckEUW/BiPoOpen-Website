@@ -35,6 +35,10 @@ describe('Formationen', () => {
         expect(findFormation(indices(1, 2, 3, 6, 9, 10))?.name).toBe('Nord Stream');
     });
 
+    it('erkennt den BH, wenn genau die Merkel-Raute fehlt', () => {
+        expect(findFormation(indices(4, 6, 7, 8, 9, 10))?.name).toBe('BH');
+    });
+
     it('hat keine doppelten Formationen', () => {
         const keys = KNECHT_FORMATIONS.map(formation => [...formation.cups].sort((a, b) => a - b).join());
         expect(new Set(keys).size).toBe(keys.length);

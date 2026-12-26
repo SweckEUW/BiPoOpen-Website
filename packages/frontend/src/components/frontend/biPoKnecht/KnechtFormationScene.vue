@@ -154,6 +154,27 @@
             </g>
         </g>
 
+        <!-- BH auf der Waescheleine: je drei Becher liegen in einem Koerbchen (7 8 4 und 9 10 6) -->
+        <g v-else-if="formation.effect === 'bra'">
+            <rect v-if="still" x="-250" y="-60" width="684" height="290" fill="#BFE6F7" />
+            <rect v-else x="-40" y="-34" width="264" height="240" rx="14" fill="#BFE6F7" />
+            <path d="M-26 132 q2 -13 15 -11 q7 -13 20 -6 q13 -3 14 10 q7 7 -3 7 Z M160 112 q2 -11 13 -9 q7 -11 18 -5 q12 -2 12 8 q6 6 -3 6 Z" fill="white" />
+            <path :d="still ? 'M-250 -25 H434' : 'M-40 -25 H224'" stroke="#6B7680" stroke-width="2.5" />
+            <g class="kc-bra">
+                <g v-for="side in [undefined, MIRRORED]" :key="side ?? 'links'" :transform="side" stroke-linejoin="round">
+                    <path d="M4 2 L-30 12 V32 L4 46 Z" fill="#F783AC" stroke="#A61E4D" stroke-width="2" />
+                    <path d="M12 -4 V-27" stroke="#A61E4D" stroke-width="9" />
+                    <path d="M12 -4 V-27" stroke="#F783AC" stroke-width="5.5" />
+                    <path d="M12 -10 Q38 -4 92 0 V34 Q86 93 44 93 Q2 92 -7 34 Q-10 4 12 -10 Z" fill="#FAA2C1" stroke="#A61E4D" stroke-width="2.5" />
+                    <path d="M-2 40 Q8 85 44 86 Q80 85 86 38" fill="none" stroke="#E64980" stroke-width="2" stroke-dasharray="4 3" />
+                    <path d="M13 -8 Q38 -2 90 2" fill="none" stroke="white" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 7.4" />
+                    <path d="M8 -33 h8 l-1 17 h-6 Z" fill="#E0A458" stroke="#8A5A1E" stroke-width="1.5" />
+                </g>
+                <path d="M92 2 L80 -6 V10 Z M92 2 L104 -6 V10 Z" fill="#D6336C" stroke="#7D1539" stroke-width="1.5" stroke-linejoin="round" />
+                <circle cx="92" cy="2" r="3.5" fill="#D6336C" stroke="#7D1539" stroke-width="1.5" />
+            </g>
+        </g>
+
         <!-- A-Team: Einschussloecher wie im Vorspann, eins nach dem anderen -->
         <g v-else-if="formation.effect === 'van'">
             <g v-for="(hole, i) in BULLET_HOLES" :key="i" :transform="`translate(${hole[0]} ${hole[1]}) rotate(${i * 47}) scale(${hole[2]})`">
@@ -430,6 +451,17 @@ const CHEST_HAIR = Array.from({ length: 150 }, (_, i) => {
 }
 @keyframes kc-lane{
     0%{ opacity: 0; }
+}
+.kc-bra{
+    transform-origin: 92px -25px;
+    animation: kc-bra 1.3s ease-out .1s both;
+}
+@keyframes kc-bra{
+    0%{ transform: scaleY(.1); opacity: 0; }
+    25%{ transform: scaleY(1.08) skewX(7deg); opacity: 1; }
+    50%{ transform: skewX(-5deg); }
+    75%{ transform: skewX(2deg); }
+    100%{ transform: none; }
 }
 .kc-bullet{
     animation: kc-bullet .16s ease-out both;

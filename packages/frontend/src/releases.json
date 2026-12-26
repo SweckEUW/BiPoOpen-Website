@@ -147,5 +147,14 @@
             "Weltrangliste: letzte Spiele mit Elo-Änderung",
             "DEV · Spiel filmen: nur im Entwicklermodus. Ein zweites Handy filmt das laufende Knecht-Spiel und speichert Video und Würfe zusammen, als Grundlage für die automatische Wurferkennung"
         ]
+    },
+    {
+        "version": "2.2.0",
+        "date": "2026-12-26",
+        "title": "Neue Stellung: BH",
+        "draft": true,
+        "notes": [
+            "BiPo Knecht: neue Stellung BH, wenn genau die Merkel-Raute weg ist und der Rest noch steht"
+        ]
     }
 ]

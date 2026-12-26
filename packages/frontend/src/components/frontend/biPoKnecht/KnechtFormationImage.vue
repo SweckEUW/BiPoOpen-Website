@@ -31,7 +31,7 @@ import KnechtFormationScene from './KnechtFormationScene.vue';
 const props = defineProps<{ formation: KnechtFormation; still?: boolean }>();
 
 // Diese Effekte sind eine gezeichnete Szene hinter den Bechern
-const SCENES: FormationEffect[] = ['wall', 'checkpoint', 'towers', 'hair', 'mankini', 'letter', 'pipeline', 'van', 'triangle', 'diamond', 'stripe'];
+const SCENES: FormationEffect[] = ['wall', 'checkpoint', 'towers', 'hair', 'mankini', 'letter', 'pipeline', 'van', 'triangle', 'diamond', 'stripe', 'bra'];
 const hasScene = computed(() => SCENES.includes(props.formation.effect));
 
 const ROWS = [[7, 8, 9, 10], [4, 5, 6], [2, 3], [1]];
@@ -131,8 +131,8 @@ const rootStyle = computed(() => {
     background: rgba(74, 48, 34, .35);
     color: white;
 }
-/* Bermudadreieck und Gazastreifen: Umrisse auf hellem Meer und Sand */
-:is(.kc-formation--triangle, .kc-formation--stripe) .kc-fcup:not(.kc-fcup--on){
+/* Bermudadreieck, Gazastreifen und BH: Umrisse auf hellem Meer, Sand und Himmel */
+:is(.kc-formation--triangle, .kc-formation--stripe, .kc-formation--bra) .kc-fcup:not(.kc-fcup--on){
     border-color: rgba(6, 43, 69, .5);
     color: rgba(6, 43, 69, .65);
     text-shadow: none;
