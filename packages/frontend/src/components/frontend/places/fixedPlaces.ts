@@ -23,4 +23,10 @@ export const FIXED_PLACES: FixedPlace[] = [
     { name: 'Sanios Sanatorium', address: 'Finkenstraße 27, 59075 Hamm', lat: 51.70664, lng: 7.75313 },
     { name: 'Jan Heymo', address: 'Wieksweg 81, 33378 Rheda-Wiedenbrück', lat: 51.8367, lng: 8.29374 },
     { name: 'Janines Jagdhütte', address: 'Am Stadtholz 7, 33378 Rheda-Wiedenbrück', lat: 51.82765, lng: 8.32454 },
+    { name: 'Familienurlaub Bamberg', address: 'ibis budget, Ludwigstraße 20, 96052 Bamberg', lat: 49.90221, lng: 10.89706, radius: 100 },
+    { name: 'Davids Deichdiele', address: 'In de Masch 14, 22869 Schenefeld', lat: 53.60165, lng: 9.82778 },
+    { name: 'Davids altes Weißwurst-Verlies', address: 'Senftenauerstraße 154a, 80689 München', lat: 48.12929, lng: 11.47658 },
+    { name: 'Bruchbude', address: 'Dresdner Straße 74, 04317 Leipzig', lat: 51.33824, lng: 12.40412 },
+    { name: 'Zur Münze', address: 'Münzgasse 7, 04107 Leipzig', lat: 51.3319, lng: 12.37274 },
+    { name: 'Alex & Maries Martini-Bar', address: 'Martinistraße 72, 49078 Osnabrück', lat: 52.27123, lng: 8.03069 },
 ];
