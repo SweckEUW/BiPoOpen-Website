@@ -3,8 +3,9 @@
         <PlaceMap ref="mapRef" class="pk-map" :places="places" :selectedId="selectedId" :padding="padding" @select="select"/>
 
         <div ref="headerRef" class="pk-header">
-            <button type="button" class="pk-round" aria-label="Zurück" @click="goBack"><i class="pi pi-chevron-left"></i></button>
-            <h1 class="pk-title">Hier wird gespielt<DevBadge feature="karte" /></h1>
+            <PageHeader title="BiPo Karte">
+                <template #title-extra><DevBadge feature="karte" /></template>
+            </PageHeader>
         </div>
 
         <div ref="panelRef" class="pk-panel" :class="{ 'pk-panel--list': !selected }">
@@ -57,6 +58,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
 import DevBadge from '@/components/shared/DevBadge.vue';
+import PageHeader from '@/components/shared/PageHeader.vue';
 import { combineResults } from '@/components/frontend/results/resultsUtil';
 import { getAllOpenGames } from '@/components/frontend/openGames/OpenGamesUtilFunctions';
 import { getAllLeagueGames } from '@/components/frontend/league/LeagueUtilFunctions';
@@ -147,7 +149,7 @@ const padding = ref({ top: 70, bottom: 0, left: 0, right: 0 });
 const updatePadding = () => {
     const isDesktop = window.matchMedia('(width > 900px)').matches;
     padding.value = {
-        top: isDesktop ? 0 : headerRef.value?.offsetHeight ?? 70,
+        top: headerRef.value?.offsetHeight ?? 70,
         bottom: isDesktop ? 0 : panelRef.value?.offsetHeight ?? 0,
         left: isDesktop ? (panelRef.value?.offsetWidth ?? 0) + 20 : 0,
         right: 0,
@@ -174,11 +176,6 @@ const locate = async () => {
         locating.value = false;
     }
 };
-
-const goBack = () => {
-    if (window.history.state?.back) router.back();
-    else router.push('/');
-};
 </script>
 
 <style scoped>
@@ -193,31 +190,18 @@ const goBack = () => {
     position: absolute;
     inset: 0;
 }
+/* Kopf wie auf den anderen Seiten, ueber die ganze Breite */
 .pk-header{
     position: absolute;
     top: 0;
     left: 0;
     right: 0;
-    display: flex;
-    gap: 8px;
-    padding: calc(10px + env(safe-area-inset-top)) 10px 10px;
-    pointer-events: none;
+    z-index: 1;
+    padding: 16px 16px 10px;
+    background: var(--page-gray);
 }
-.pk-header > *{
-    pointer-events: auto;
-}
-.pk-title{
-    flex: 1;
-    display: flex;
-    align-items: center;
-    height: 44px;
+.pk-header .PageHeader{
     margin: 0;
-    padding: 0 18px;
-    border-radius: 999px;
-    background: var(--bp-surface);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, .25);
-    font-size: 17px;
-    font-weight: 800;
 }
 .pk-round{
     display: flex;
@@ -415,18 +399,13 @@ const goBack = () => {
         max-height: 36%;
     }
     .PlacesPage{
-        inset: 0 0 calc(var(--app-bottom-nav-height) + env(safe-area-inset-bottom));
+        inset: var(--app-header-height) 0 calc(var(--app-bottom-nav-height) + env(safe-area-inset-bottom));
     }
 }
-/* DESKTOP: Panel als Karte links, Kopfzeile darueber */
+/* DESKTOP: Panel als Karte links unter dem Kopf */
 @media (width > 900px){
-    .pk-header{
-        right: auto;
-        width: 420px;
-        padding: 16px 16px 0;
-    }
     .pk-panel{
-        top: 76px;
+        top: 80px;
         right: auto;
         bottom: auto;
         left: 16px;

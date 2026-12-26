@@ -168,8 +168,7 @@ const routes = [
 		component: () => import('@/components/frontend/playerProfile/_PlayerCompare.vue'),
 		meta: {
 			title: 'Weck BiPo Open - Spieler-Vergleich',
-			description: 'Zwei Spieler direkt vergleichen',
-			detailPage: true
+			description: 'Zwei Spieler direkt vergleichen'
 		}
 	},
 
@@ -179,9 +178,8 @@ const routes = [
 		name: 'Karte',
 		component: () => import('@/components/frontend/places/_Places.vue'),
 		meta: {
-			title: 'Weck BiPo Open - Hier wird gespielt',
-			description: 'Karte aller Orte, an denen gespielt wird',
-			detailPage: true
+			title: 'Weck BiPo Open - BiPo Karte',
+			description: 'Karte aller Orte, an denen gespielt wird'
 		}
 	},
 
@@ -192,8 +190,7 @@ const routes = [
 		component: () => import('@/components/frontend/developer/_Developer.vue'),
 		meta: {
 			title: 'Weck BiPo Open - Entwickler',
-			description: 'Entwicklermodus',
-			detailPage: true
+			description: 'Entwicklermodus'
 		}
 	},
 
@@ -216,8 +213,7 @@ const routes = [
 		component: () => import('@/components/frontend/live/_LiveGame.vue'),
 		meta: {
 			title: 'Weck BiPo Open - Live',
-			description: 'BiPo Knecht live: Spielstand und Spielverlauf',
-			detailPage: true
+			description: 'BiPo Knecht live: Spielstand und Spielverlauf'
 		}
 	},
 

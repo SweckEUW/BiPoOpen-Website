@@ -1,16 +1,12 @@
 <template>
     <div class="OffeneShots">
+        <PageHeader title="Offene Shots">
+            <template #title-extra><InfoButton term="shotsSeite" /></template>
+        </PageHeader>
         <div class="nm-content">
 
-            <!-- Kopf: Zaehler offen / getrunken (wie Nackte Meilen) -->
-            <div class="nm-hero">
-                <div class="nm-hero-head">
-                    <button type="button" class="nm-back" aria-label="Zurück" @click="goBack()">
-                        <i class="pi pi-chevron-left"></i>
-                    </button>
-                    <h1 class="nm-hero-title">Offene Shots <InfoButton term="shotsSeite" /></h1>
-                </div>
-
+            <!-- Zaehler: offen und erledigt -->
+            <div>
                 <div class="nm-stats">
                     <div class="nm-stat">
                         <div class="nm-stat-value">{{ isLoading ? '–' : open.length }}</div>
@@ -22,7 +18,7 @@
                     </div>
                 </div>
 
-                <div class="nm-hero-hint">
+                <div class="nm-hint">
                     Je 3 <GlossaryWord term="airball">Airballs</GlossaryWord> eines Teams trinkt jede Person einen Shot.
                     <router-link to="/Nackte-Meilen" class="nm-hero-link">Nackte Meilen <i class="pi pi-angle-right"></i></router-link>
                 </div>
@@ -104,18 +100,19 @@
 
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue';
-import { useRouter } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
 import Avatar from '@/components/shared/Avatar.vue';
 import InfoButton from '@/components/shared/InfoButton.vue';
 import GlossaryWord from '@/components/shared/GlossaryWord.vue';
+import PageHeader from '@/components/shared/PageHeader.vue';
 import SkeletonList from '@/components/shared/SkeletonList.vue';
+import { useGrayPage } from '@/components/shared/useGrayPage';
 import { getShots, setShotDrunk, type Shot } from './shots';
 
 const MAX_DASHES = 10;
 const RECENT_COUNT = 5;
 
-const router = useRouter();
+useGrayPage();
 const toast = useToast();
 
 const shots = shallowRef<Shot[]>([]);
@@ -175,65 +172,21 @@ const formatDate = (time: number, format: keyof typeof DATE_FORMATS) =>
 
 const describeGame = (shot: Shot) =>
     shot.teamName && shot.opponentName ? `${shot.teamName} gegen ${shot.opponentName}` : shot.teamName ?? 'BiPo Knecht';
-
-const goBack = () => {
-    if (window.history.state?.back)
-        router.back();
-    else
-        router.push('/');
-};
 </script>
 
 <style scoped>
-/* Grauer Seitengrund ueber die volle Breite, Inhalt schmal wie eine App */
 .OffeneShots{
-    margin-inline: calc(50% - 50vw);
-    padding: 12px calc(50vw - 50%) 32px;
-    background: var(--page-gray);
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 8px 0 32px;
 }
 .nm-content{
     display: flex;
     flex-direction: column;
     gap: 24px;
-    max-width: 720px;
-    margin: 0 auto;
 }
 
-/* ─── Kopf ─── */
-.nm-hero{
-    padding: 16px 16px 14px;
-    border-radius: 20px;
-    background: linear-gradient(160deg, #13235B 0%, #0D1A45 100%);
-    color: white;
-}
-.nm-hero-head{
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 16px;
-}
-.nm-back{
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    margin-left: -6px;
-    border: none;
-    border-radius: 50%;
-    background: transparent;
-    color: white;
-    cursor: pointer;
-}
-.nm-back:hover{
-    background: rgba(255, 255, 255, 0.1);
-}
-.nm-hero-title{
-    margin: 0;
-    font-size: 24px;
-    font-weight: 800;
-    line-height: 1.2;
-}
+/* ─── Zaehler ─── */
 .nm-stats{
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -241,29 +194,30 @@ const goBack = () => {
 }
 .nm-stat{
     padding: 12px 12px 10px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 14px;
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--bp-surface);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .06);
 }
 .nm-stat-value{
     font-size: 28px;
     font-weight: 800;
     line-height: 1.1;
+    color: var(--bp-text-strong);
 }
 .nm-stat-done .nm-stat-value{
-    color: #5BC8F0;
+    color: #2EA3C7;
 }
 .nm-stat-label{
     font-size: 13px;
-    color: rgba(255, 255, 255, 0.75);
+    color: var(--bp-text-muted);
 }
-.nm-hero-hint{
-    margin-top: 14px;
+.nm-hint{
+    margin-top: 12px;
     font-size: 13px;
-    color: rgba(255, 255, 255, 0.8);
+    color: var(--bp-text-muted);
 }
 .nm-hero-link{
-    color: white;
+    color: var(--bp-text-strong);
     font-weight: 700;
     text-decoration: none;
 }

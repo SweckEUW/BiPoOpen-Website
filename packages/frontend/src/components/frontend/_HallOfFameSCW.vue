@@ -5,6 +5,7 @@ import { getTournamentByName } from "@/util/tournamentFunctions";
 import { getPlayersWithStats } from "@/util/tournamentPlayerFunctions";
 import SkeletonList from '@/components/shared/SkeletonList.vue';
 import DataTable from 'primevue/datatable';
+import PageHeader from '@/components/shared/PageHeader.vue';
 import Avatar from '@/components/shared/Avatar.vue';
 import { useTableLabels } from '@/components/shared/table';
 
@@ -93,8 +94,7 @@ let trophyIcon = new URL(`/src/assets/icons/trophy.png`, import.meta.url).href;
 
 <template>
     <div class="HallofFame">
-        
-        <h1 class="bp-title">Hall of Fame</h1>
+        <PageHeader title="Hall of Fame"/>
 
         <div>
 
@@ -157,6 +157,9 @@ let trophyIcon = new URL(`/src/assets/icons/trophy.png`, import.meta.url).href;
 </template>
 
 <style scoped>
+.HallofFame{
+    padding-top: 12px;
+}
 /* HoF Winners */
 .hof-winners{
     display: flex;

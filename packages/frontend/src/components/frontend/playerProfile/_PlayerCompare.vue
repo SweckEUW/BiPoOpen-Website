@@ -1,14 +1,10 @@
 <template>
     <div class="PlayerCompare">
+        <PageHeader title="Vergleich">
+            <template #title-extra><InfoButton term="vergleich" /></template>
+        </PageHeader>
         <div class="pc-content">
-            <div class="pc-hero">
-                <div class="pc-hero-head">
-                    <button type="button" class="pc-back" aria-label="Zurück" @click="goBack()">
-                        <i class="pi pi-chevron-left"></i>
-                    </button>
-                    <h1 class="pc-hero-title">Spieler-Vergleich <InfoButton term="vergleich" /></h1>
-                </div>
-
+            <div class="pc-card">
                 <!-- Zwei Spieler: antippen zum Wechseln -->
                 <div class="pc-players">
                     <div v-for="side in [0, 1]" :key="side" class="pc-player">
@@ -72,6 +68,8 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Avatar from '@/components/shared/Avatar.vue';
 import InfoButton from '@/components/shared/InfoButton.vue';
+import PageHeader from '@/components/shared/PageHeader.vue';
+import { useGrayPage } from '@/components/shared/useGrayPage';
 import GlossaryWord from '@/components/shared/GlossaryWord.vue';
 import PlayerSearchAutoComplete from '@/components/shared/PlayerSearchAutoComplete.vue';
 import { getGameData } from '@/util/gameDataCache';
@@ -80,6 +78,7 @@ import { getAccuracy } from '@/components/frontend/biPoKnecht/knechtStats';
 
 const route = useRoute();
 const router = useRouter();
+useGrayPage();
 
 const names = ref<[string, string]>([String(route.query.a ?? ''), String(route.query.b ?? '')]);
 const drafts = reactive<[string, string]>(['', '']);
@@ -199,57 +198,18 @@ const groups = computed(() => {
     ];
     return list.map(group => ({ ...group, rows: group.rows.filter((entry): entry is Row => entry !== null) })).filter(group => group.rows.length);
 });
-
-const goBack = () => {
-    if (window.history.state?.back) router.back();
-    else router.push('/');
-};
 </script>
 
 <style scoped>
 .PlayerCompare{
-    margin-inline: calc(50% - 50vw);
-    padding: 12px calc(50vw - 50%) 32px;
-    background: var(--page-gray);
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 8px 0 32px;
 }
 .pc-content{
     display: flex;
     flex-direction: column;
     gap: 14px;
-    max-width: 640px;
-    margin: 0 auto;
-}
-.pc-hero{
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 8px 12px 18px;
-    border-radius: 20px;
-    background: var(--bp-hero);
-    color: white;
-}
-.pc-hero-head{
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    height: 44px;
-}
-.pc-back{
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    border: none;
-    border-radius: 50%;
-    background: transparent;
-    color: white;
-    cursor: pointer;
-}
-.pc-hero-title{
-    margin: 0;
-    font-size: 22px;
-    font-weight: 800;
 }
 .pc-players{
     position: relative;
@@ -270,7 +230,7 @@ const goBack = () => {
     align-items: center;
     gap: 6px;
     max-width: 100%;
-    color: white;
+    color: var(--bp-text-strong);
     text-decoration: none;
 }
 .pc-avatar{
@@ -287,7 +247,7 @@ const goBack = () => {
 .pc-change{
     border: none;
     background: transparent;
-    color: #C9D2E6;
+    color: var(--bp-text-muted);
     font-size: 12px;
     text-decoration: underline;
     cursor: pointer;
@@ -308,8 +268,8 @@ const goBack = () => {
     margin-left: -18px;
     border: none;
     border-radius: 50%;
-    background: rgba(255, 255, 255, .14);
-    color: white;
+    background: var(--bp-fill);
+    color: var(--bp-text-strong);
     cursor: pointer;
 }
 .pc-card{
