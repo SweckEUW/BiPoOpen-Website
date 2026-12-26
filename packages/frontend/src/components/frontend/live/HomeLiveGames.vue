@@ -8,15 +8,10 @@
 
 <script setup lang="ts">
 import DevBadge from '@/components/shared/DevBadge.vue';
-import { computed } from 'vue';
-import { isStreamMockOn } from '@/util/featureFlags';
-import { createMockGame } from '../stream/streamMock';
 import LiveGameCard from './LiveGameCard.vue';
 import { useLiveGames } from './useLiveGames';
 
-const { games: liveGames } = useLiveGames();
-const mockGame = isStreamMockOn() ? createMockGame() : null;
-const games = computed(() => mockGame ? [mockGame, ...liveGames.value] : liveGames.value);
+const { games } = useLiveGames();
 </script>
 
 <style scoped>

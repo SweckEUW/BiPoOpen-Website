@@ -1,18 +1,7 @@
 <template>
     <div class="Developer">
+        <PageHeader title="Entwickler" subtitle="Neue Funktionen auf der echten Seite testen, bevor sie für alle sichtbar sind. Gilt nur auf diesem Gerät."/>
         <div class="dv-content">
-            <div class="dv-hero">
-                <div class="dv-hero-head">
-                    <button type="button" class="dv-back" aria-label="Zurück" @click="goBack()">
-                        <i class="pi pi-chevron-left"></i>
-                    </button>
-                    <h1 class="dv-hero-title">Entwickler</h1>
-                </div>
-                <div class="dv-hero-hint">
-                    Neue Funktionen auf der echten Seite testen, bevor sie für alle sichtbar sind. Gilt nur auf diesem Gerät.
-                </div>
-            </div>
-
             <!-- Entwicklermodus an/aus -->
             <section class="dv-card">
                 <!-- Tipp auf die Beschriftung schaltet wie der Schalter selbst -->
@@ -47,19 +36,6 @@
                         :aria-label="feature.title"
                         @click="setFeature(feature.key, !feature.on)"
                     ></button>
-                </div>
-            </section>
-
-            <!-- Oberflaeche ansehen, ohne dass jemand spielt und filmt -->
-            <section v-if="isFeatureOn('stream') && devState.enabled" class="dv-card">
-                <h2 class="dv-card-title">Beispiel</h2>
-                <div class="dv-row">
-                    <div class="dv-row-text dv-row-text--toggle" @click="setStreamMock(!devState.streamMock)">
-                        <div class="dv-row-title">Live-Spiel mit Livestream</div>
-                        <div class="dv-row-sub">Zeigt auf der Startseite ein erfundenes Live-Spiel mit einem Platzhalter statt echtem Video. Nur auf diesem Gerät.</div>
-                        <router-link v-if="devState.streamMock" to="/" class="dv-open" @click.stop>Startseite öffnen <i class="pi pi-chevron-right"></i></router-link>
-                    </div>
-                    <button type="button" role="switch" class="dv-switch" :aria-checked="devState.streamMock" aria-label="Beispiel: Live-Spiel mit Livestream" @click="setStreamMock(!devState.streamMock)"></button>
                 </div>
             </section>
 
@@ -105,13 +81,14 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import PageHeader from '@/components/shared/PageHeader.vue';
+import { useGrayPage } from '@/components/shared/useGrayPage';
 import {
     FEATURES, buildReleasePush, devState, draftReleases, isFeatureOn, isFeatureToggledOn, isReleased, publishedReleases,
-    setDevMode, setFeature, setStreamMock, type FeatureKey,
+    setDevMode, setFeature, type FeatureKey,
 } from '@/util/featureFlags';
 
-const router = useRouter();
+useGrayPage();
 
 const features = computed(() => (Object.keys(FEATURES) as FeatureKey[]).map(key => ({
     key,
@@ -151,62 +128,18 @@ const sendTestPush = async () => {
     else new Notification(title, options);
     testMessage.value = 'Gesendet – schau in deine Benachrichtigungen.';
 };
-
-const goBack = () => {
-    if (window.history.state?.back) router.back();
-    else router.push('/');
-};
 </script>
 
 <style scoped>
 .Developer{
-    margin-inline: calc(50% - 50vw);
-    padding: 12px calc(50vw - 50%) 32px;
-    background: var(--page-gray);
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 8px 0 32px;
 }
 .dv-content{
     display: flex;
     flex-direction: column;
     gap: 14px;
-    max-width: 640px;
-    margin: 0 auto;
-}
-.dv-hero{
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 8px 12px 18px;
-    border-radius: 20px;
-    background: var(--bp-hero);
-    color: white;
-}
-.dv-hero-head{
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    height: 44px;
-}
-.dv-back{
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    border: none;
-    border-radius: 50%;
-    background: transparent;
-    color: white;
-    cursor: pointer;
-}
-.dv-hero-title{
-    margin: 0;
-    font-size: 22px;
-    font-weight: 800;
-}
-.dv-hero-hint{
-    padding: 0 4px;
-    font-size: 14px;
-    color: #C9D2E6;
 }
 .dv-card{
     display: flex;
