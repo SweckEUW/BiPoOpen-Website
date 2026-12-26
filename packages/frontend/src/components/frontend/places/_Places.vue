@@ -67,6 +67,7 @@ import { isFeatureOn } from '@/util/featureFlags';
 import PlaceMap from './PlaceMap.vue';
 import PlaceDetails from './PlaceDetails.vue';
 import { buildPlaces, formatGameCount, getPlaceLabel } from './places';
+import { useTournamentEntries } from './tournamentPlaces';
 import { getCurrentPosition } from './currentPosition';
 import { MAP_CREDIT } from './mapView';
 
@@ -95,7 +96,8 @@ onGameSaved(loadGames);
 
 const { games: liveGames } = useLiveGames(isFeatureOn('live'));
 
-const entries = computed(() => combineResults(openGames.value, leagueGames.value));
+const tournamentEntries = useTournamentEntries();
+const entries = computed(() => [...combineResults(openGames.value, leagueGames.value), ...tournamentEntries.value]);
 // Bis die Spiele da sind leer, damit sich die Karte gleich richtig ausrichtet
 const places = computed(() => loading.value ? [] : buildPlaces(entries.value, liveGames.value));
 

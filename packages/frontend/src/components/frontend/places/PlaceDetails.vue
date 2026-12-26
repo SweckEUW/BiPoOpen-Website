@@ -10,23 +10,25 @@
         <template v-else>
             <div class="pd-stats">
                 <div><b>{{ place.games.length.toLocaleString('de-DE') }}</b><span>{{ place.games.length === 1 ? 'Spiel hier' : 'Spiele hier' }}</span></div>
-                <div><b>{{ stats.ranking.length }}</b><span>Spieler</span></div>
-                <div><b>{{ stats.weekday ?? '–' }}</b><span>meist gespielt</span></div>
+                <div><b>{{ stats.playerCount }}</b><span>Spieler</span></div>
+                <div><b>{{ stats.hits.toLocaleString('de-DE') }}</b><span>Treffer hier</span></div>
             </div>
 
-            <router-link v-if="king" :to="getPlayerProfilePath(king.name)" class="pd-king">
-                <Avatar :name="king.name" class="pd-king-avatar"/>
+            <router-link v-if="best" :to="getPlayerProfilePath(best.name)" class="pd-best">
+                <Avatar :name="best.name" class="pd-best-avatar"/>
                 <span>
-                    <span class="pd-king-label">👑 König dieses Tisches</span>
-                    <b>{{ king.name }}</b>
-                    <small>{{ formatRecord(king) }}</small>
+                    <span class="pd-best-label">👑 Bester Spieler hier</span>
+                    <b>{{ best.name }}</b>
+                    <small>{{ formatRecord(best) }}</small>
                 </span>
             </router-link>
             <router-link v-for="(player, index) in runnersUp" :key="player.name" :to="getPlayerProfilePath(player.name)" class="pd-player">
-                <span class="pd-rank">{{ index + 2 }}</span>
+                <!-- Genau gleiche Bilanz wie der Erste: auch Platz 1 -->
+                <span class="pd-rank">{{ isLevel(player, best!) ? 1 : index + 2 }}</span>
                 <span class="pd-player-name">{{ player.name }}</span>
                 <span class="pd-muted">{{ formatRecord(player) }}</span>
             </router-link>
+            <div v-if="best" class="pd-muted pd-hint">Nach Siegquote, ab {{ stats.minGames }} Spielen hier</div>
 
             <h3 class="pd-label">Letzte Spiele hier</h3>
             <MatchElement v-for="entry in place.games.slice(0, visibleCount)" :key="entry.match._id" :match="entry.match" :gameType="entry.type" showChip timestamp="date" showElo/>
@@ -42,7 +44,7 @@ import MatchElement from '@/components/shared/MatchElement/MatchElement.vue';
 import LiveGameCard from '@/components/frontend/live/LiveGameCard.vue';
 import { getPlayerProfilePath } from '@/util/util';
 import type { Place } from './places';
-import { getPlaceStats, type PlacePlayer } from './placeStats';
+import { getPlaceStats, isLevel, type PlacePlayer } from './placeStats';
 
 const props = defineProps<{ place: Place }>();
 
@@ -50,11 +52,10 @@ const PAGE_SIZE = 20;
 const visibleCount = ref(3);
 
 const stats = computed(() => getPlaceStats(props.place));
-const winners = computed(() => stats.value.ranking.filter(player => player.wins));
-const king = computed<PlacePlayer | undefined>(() => winners.value[0]);
-const runnersUp = computed(() => winners.value.slice(1, 3));
+const best = computed<PlacePlayer | undefined>(() => stats.value.best[0]);
+const runnersUp = computed(() => stats.value.best.slice(1, 3));
 
-const formatRecord = ({ wins, winrate }: PlacePlayer) => `${wins} ${wins === 1 ? 'Sieg' : 'Siege'} hier · ${Math.round(winrate * 100)} %`;
+const formatRecord = ({ games, wins, winrate }: PlacePlayer) => `${Math.round(winrate * 100)} % · ${wins} von ${games} gewonnen`;
 </script>
 
 <style scoped>
@@ -65,6 +66,9 @@ const formatRecord = ({ wins, winrate }: PlacePlayer) => `${wins} ${wins === 1 ?
 .pd-muted{
     font-size: 12px;
     color: var(--bp-text-muted);
+}
+.pd-hint{
+    margin-top: 8px;
 }
 .pd-empty{
     padding: 18px 0;
@@ -97,7 +101,7 @@ const formatRecord = ({ wins, winrate }: PlacePlayer) => `${wins} ${wins === 1 ?
     font-size: 12px;
     color: var(--bp-text-muted);
 }
-.pd-king{
+.pd-best{
     display: flex;
     align-items: center;
     gap: 12px;
@@ -107,29 +111,29 @@ const formatRecord = ({ wins, winrate }: PlacePlayer) => `${wins} ${wins === 1 ?
     color: var(--bp-text-strong);
     text-decoration: none;
 }
-.pd-king > span{
+.pd-best > span{
     display: flex;
     flex-direction: column;
     min-width: 0;
     line-height: 1.35;
 }
-.pd-king-avatar{
+.pd-best-avatar{
     flex-shrink: 0;
     width: 44px !important;
     height: 44px !important;
 }
-.pd-king-label{
+.pd-best-label{
     font-size: 11px;
     font-weight: 800;
     letter-spacing: .05em;
     text-transform: uppercase;
     color: var(--bp-gold);
 }
-.pd-king b{
+.pd-best b{
     font-size: 16px;
     overflow-wrap: anywhere;
 }
-.pd-king small{
+.pd-best small{
     font-size: 12px;
     color: var(--bp-text-secondary);
 }

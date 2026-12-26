@@ -22,11 +22,13 @@ import { getEveningDate } from '@/components/shared/GameTimeline/gameTimeline';
 import { isFeatureOn } from '@/util/featureFlags';
 import PlaceMapPreview from './PlaceMapPreview.vue';
 import { buildPlaces, formatGameCount, getPlaceLabel } from './places';
+import { useTournamentEntries } from './tournamentPlaces';
 
 const props = defineProps<{ openGames: Match[]; leagueGames: Match[]; loading: boolean }>();
 
 const { games: liveGames } = useLiveGames(isFeatureOn('live'));
-const places = computed(() => buildPlaces(combineResults(props.openGames, props.leagueGames), liveGames.value));
+const tournamentEntries = useTournamentEntries();
+const places = computed(() => buildPlaces([...combineResults(props.openGames, props.leagueGames), ...tournamentEntries.value], liveGames.value));
 
 const livePlaces = computed(() => places.value.filter(place => place.live.length));
 

@@ -19,4 +19,8 @@ export const FIXED_PLACES: FixedPlace[] = [
     { name: 'Schlautis Spelunke', address: 'Klingelbrink 17, 33378 Rheda-Wiedenbrück', lat: 51.83316, lng: 8.31037 },
     { name: 'Fritz’ Kabuff', address: 'Lange Straße 1, 33378 Rheda-Wiedenbrück', lat: 51.83349, lng: 8.30772 },
     { name: 'Pohlmanns Residenz', address: 'Am Sandberg 21, 33378 Rheda-Wiedenbrück', lat: 51.8451, lng: 8.31061 },
+    { name: 'Schaufs Schuppen', address: 'Wilhelminenstraße 17, 59065 Hamm', lat: 51.68553, lng: 7.82843 },
+    { name: 'Sanios Sanatorium', address: 'Finkenstraße 27, 59075 Hamm', lat: 51.70664, lng: 7.75313 },
+    { name: 'Jan Heymo', address: 'Wieksweg 81, 33378 Rheda-Wiedenbrück', lat: 51.8367, lng: 8.29374 },
+    { name: 'Janines Jagdhütte', address: 'Am Stadtholz 7, 33378 Rheda-Wiedenbrück', lat: 51.82765, lng: 8.32454 },
 ];
