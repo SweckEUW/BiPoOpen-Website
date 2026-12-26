@@ -10,9 +10,10 @@ import { CUP_COUNT } from './knechtEngine';
 //            2   3
 //              1             vorne (Spitze)
 //
-// Namen einfach hier aendern oder neue Zeilen ergaenzen.
+// Einzige Quelle fuer Knecht, Spielverlauf und Erfolge im Profil: Namen einfach hier aendern oder neue Zeilen ergaenzen.
 
-export type FormationEffect = 'wall' | 'donut' | 'hole' | 'towers' | 'stripe' | 'pop' | 'eye' | 'spin' | 'diamond';
+export type FormationEffect = 'wall' | 'donut' | 'hole' | 'towers' | 'stripe' | 'hair' | 'eye' | 'spin' | 'diamond'
+    | 'mankini' | 'letter' | 'van' | 'pyramid' | 'plug' | 'triangle' | 'pipeline' | 'checkpoint';
 
 export type KnechtFormation = {
     name: string;
@@ -26,12 +27,20 @@ export const FORMATION_COLORS: Record<FormationEffect, [string, string]> = {
     wall: ['#8B5E3C', '#3B2414'],
     donut: ['#F27BAA', '#7A2848'],
     hole: ['#8E4EC6', '#3A1260'],
-    towers: ['#2EA3C7', '#0B4A5E'],
-    stripe: ['#1F8A70', '#0A3D31'],
-    pop: ['#E5484D', '#7A1418'],
+    towers: ['#5DB2E6', '#2B6C9C'],
+    stripe: ['#1F8A70', '#26302D'],
+    hair: ['#5B7391', '#141B28'],
     eye: ['#C1121F', '#1A0004'],
     spin: ['#5B6B7A', '#1F262E'],
-    diamond: ['#3E63DD', '#14215A'],
+    diamond: ['#C2151C', '#5E070C'],
+    mankini: ['#3FA9D6', '#175F85'],
+    letter: ['#E2001A', '#5E000B'],
+    van: ['#C1121F', '#16181B'],
+    pyramid: ['#2F9E6E', '#0B3325'],
+    plug: ['#D6409F', '#5B1140'],
+    triangle: ['#1479B8', '#062B45'],
+    pipeline: ['#2C7DA0', '#012A4A'],
+    checkpoint: ['#5F7486', '#1B242C'],
 };
 
 // Hintergrund hinter dem Bild einer Formation (die Becher haben weisse Raender)
@@ -47,12 +56,21 @@ export const KNECHT_FORMATIONS: KnechtFormation[] = [
     { name: 'Donut', cups: [2, 3, 4, 6, 8, 9], effect: 'donut' },
     { name: 'Arschlochbecher', cups: allExcept(5), effect: 'hole' },
     { name: 'Twin Towers', cups: [2, 3], effect: 'towers' },
-    { name: 'Schneise', cups: allExcept(3, 5, 8), effect: 'stripe' },
-    { name: 'Friedrich März', cups: allExcept(2, 3, 5), effect: 'pop' },
+    { name: 'Gazastreifen', cups: allExcept(3, 5, 8), effect: 'stripe' },
+    { name: 'Friedrich Merz', cups: allExcept(2, 3, 5), effect: 'hair' },
     { name: 'Sharingan', cups: [1, 3, 4, 7, 9, 10], effect: 'eye' },     // gespiegelt: 1 2 6 7 8 10
     { name: 'Bierpong Swastika', cups: [1, 3, 4, 5, 7, 9, 10], effect: 'spin' },  // Sharingan + 5, Windmuehle mit drei Fluegeln
     // Raute aus 1 2 3 5. Genau so stellt der Re-Rack 4 Becher auf: dann zaehlt sie nicht
-    { name: 'Merkel-Route', cups: [1, 2, 3, 5], effect: 'diamond', onlyByThrows: true },
+    { name: 'Merkel-Raute', cups: [1, 2, 3, 5], effect: 'diamond', onlyByThrows: true },
+    { name: 'Mauerfall', cups: [7, 8, 10], effect: 'wall' },             // Berliner Mauer mit Loch, gespiegelt: 7 9 10
+    { name: 'Checkpoint Charlie', cups: [1, 7, 8, 9, 10], effect: 'checkpoint' },
+    { name: 'Borat', cups: [1, 2, 3, 4, 6, 7, 10], effect: 'mankini' },
+    { name: 'Arbeitsamt', cups: allExcept(5, 9, 10), effect: 'letter' }, // das A aus dem Logo auf dem Kopf: Loch in der Mitte, 7 und 8 sind der Querbalken
+    { name: 'A-Team', cups: allExcept(8, 9), effect: 'van' },            // grosses A mit Querstrich
+    { name: 'Illuminati', cups: [1, 5, 7, 10], effect: 'pyramid' },      // Dreieck mit Auge in der Mitte
+    { name: 'Bermudadreieck', cups: [1, 7, 10], effect: 'triangle' },    // nur die Ecken
+    { name: 'Buttplug', cups: allExcept(4, 6), effect: 'plug' },
+    { name: 'Nord Stream', cups: [1, 2, 3, 4, 7, 8], effect: 'pipeline' },  // zwei Roehren, die zweite (8 5 3) hat bei 5 ein Leck
 ];
 
 // Spiegelung links <-> rechts aus Sicht des Werfers

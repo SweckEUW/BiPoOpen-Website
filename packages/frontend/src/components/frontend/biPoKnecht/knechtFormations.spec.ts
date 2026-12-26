@@ -15,18 +15,31 @@ describe('Formationen', () => {
     });
 
     it('erkennt gespiegelte Formationen mit demselben Namen', () => {
-        // Schneise: alle ausser 3-5-8, gespiegelt alle ausser 2-5-9
-        expect(findFormation(indices(1, 2, 4, 6, 7, 9, 10))?.name).toBe('Schneise');
+        // Gazastreifen: alle ausser 3-5-8, gespiegelt alle ausser 2-5-9
+        expect(findFormation(indices(1, 2, 4, 6, 7, 9, 10))?.name).toBe('Gazastreifen');
         expect(findFormation(indices(1, 3, 4, 7, 9, 10))?.name).toBe('Sharingan');
         expect(findFormation(indices(1, 2, 6, 7, 8, 10))?.name).toBe('Sharingan');
         expect(findFormation(indices(1, 3, 4, 5, 7, 9, 10))?.name).toBe('Bierpong Swastika');
         expect(findFormation(indices(1, 2, 5, 6, 7, 8, 10))?.name).toBe('Bierpong Swastika');
-        expect(findFormation(indices(1, 3, 4, 6, 7, 8, 10))?.name).toBe('Schneise');
+        expect(findFormation(indices(1, 3, 4, 6, 7, 8, 10))?.name).toBe('Gazastreifen');
+    });
+
+    it('erkennt den Mauerfall von beiden Seiten und trennt Borat, Arbeitsamt und A-Team', () => {
+        expect(findFormation(indices(7, 8, 10))?.name).toBe('Mauerfall');
+        expect(findFormation(indices(7, 9, 10))?.name).toBe('Mauerfall');
+        expect(findFormation(indices(1, 2, 3, 4, 6, 7, 10))?.name).toBe('Borat');
+        expect(findFormation(indices(1, 2, 3, 4, 6, 9, 10))?.name).toBe('Arbeitsamt');
+        expect(findFormation(indices(1, 2, 3, 4, 6, 7, 8))?.name).toBe('Arbeitsamt');
+        expect(findFormation(indices(1, 2, 3, 4, 5, 6, 7, 10))?.name).toBe('A-Team');
+        expect(findFormation(indices(1, 2, 3, 4, 7, 8))?.name).toBe('Nord Stream');
+        expect(findFormation(indices(1, 2, 3, 6, 9, 10))?.name).toBe('Nord Stream');
     });
 
     it('hat keine doppelten Formationen', () => {
         const keys = KNECHT_FORMATIONS.map(formation => [...formation.cups].sort((a, b) => a - b).join());
         expect(new Set(keys).size).toBe(keys.length);
+        // Auch gespiegelt gehoert jede Stellung nur zu einer Formation
+        KNECHT_FORMATIONS.forEach(formation => expect(findFormation(indices(...formation.cups))?.name).toBe(formation.name));
     });
 
     it('meldet eine Formation, sobald sie durch einen Treffer entsteht', () => {
@@ -37,14 +50,14 @@ describe('Formationen', () => {
         expect(getNewFormations(next, next)).toEqual([]);
     });
 
-    it('zeigt die Merkel-Route nur, wenn Wuerfe sie stehen lassen, nicht nach einem Re-Rack', () => {
-        expect(findFormation(indices(1, 2, 3, 5))?.name).toBe('Merkel-Route');
+    it('zeigt die Merkel-Raute nur, wenn Wuerfe sie stehen lassen, nicht nach einem Re-Rack', () => {
+        expect(findFormation(indices(1, 2, 3, 5))?.name).toBe('Merkel-Raute');
         // Stand vorher: 1 2 3 5 6 stehen bei Team 2 (Rack 1)
         const before = createInitialState({ playerCounts: [1, 1], startTeamIndex: 0 });
         before.racks[1] = { hit: indices(4, 7, 8, 9, 10), pending: [] };
         const thrown = { ...before, racks: [before.racks[0], { hit: indices(4, 6, 7, 8, 9, 10), pending: [] }] } as typeof before;
         const hit = { type: 'throw', player: 0, outcome: 'hit', cup: 5, time: 1 } as const;
-        expect(getCelebrations(before, thrown, hit).formations.map(entry => entry.formation.name)).toEqual(['Merkel-Route']);
+        expect(getCelebrations(before, thrown, hit).formations.map(entry => entry.formation.name)).toEqual(['Merkel-Raute']);
         // Gleiche Stellung, aber vom Re-Rack aufgestellt
         expect(getCelebrations(before, thrown, { type: 'reRack', time: 1 }).formations).toEqual([]);
     });

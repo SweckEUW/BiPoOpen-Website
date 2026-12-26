@@ -1,21 +1,23 @@
 <template>
     <!-- Kleines Becher-Dreieck mit Nummern aus Sicht des Werfers (Spitze unten), dazu der Effekt der Formation.
          Im Knecht animiert, als Bild (still) im Spielerprofil. Feste Groesse, verkleinern per zoom. -->
-    <div class="kc-formation" :class="[`kc-formation--${formation.effect}`, { 'kc-formation--still': still }]" :style="rootStyle">
-        <div v-if="formation.effect === 'wall'" class="kc-wall"></div>
+    <div class="kc-formation" :class="[`kc-formation--${formation.effect}`, { 'kc-formation--still': still, 'kc-formation--scene': hasScene }]" :style="rootStyle">
+        <KnechtFormationScene v-if="hasScene" :formation="formation" :still="still" />
         <div v-if="formation.effect === 'donut'" class="kc-donut"></div>
         <div v-if="formation.effect === 'eye'" class="kc-sharingan"><span v-for="i in 3" :key="i" class="kc-tomoe" :style="{ '--i': i }"></span></div>
-        <svg v-if="formation.effect === 'diamond' && diamondPoints" class="kc-diamond" :viewBox="`0 0 ${RACK_WIDTH} ${RACK_HEIGHT}`">
-            <polygon :points="diamondPoints" />
+        <svg v-if="linePaths.length" class="kc-lines" :viewBox="`0 0 ${RACK_WIDTH} ${RACK_HEIGHT}`">
+            <polyline v-for="points in linePaths" :key="points" :points="points" />
         </svg>
-        <svg v-if="formation.effect === 'stripe' && stripeLine" class="kc-stripe-line" :viewBox="`0 0 ${RACK_WIDTH} ${RACK_HEIGHT}`">
-            <line :x1="stripeLine.x1" :y1="stripeLine.y1" :x2="stripeLine.x2" :y2="stripeLine.y2" />
+        <!-- Illuminati: Auge hinter Becher 5, der als Iris stehen bleibt -->
+        <svg v-if="formation.effect === 'pyramid'" class="kc-eye" viewBox="-60 -50 120 100">
+            <line v-for="i in 12" :key="i" class="kc-eye-ray" x1="0" y1="-37" x2="0" y2="-47" :transform="`scale(1.2 1) rotate(${i * 30})`" />
+            <path class="kc-eye-ball" d="M-49 0 Q0 -58 49 0 Q0 58 -49 0 Z" />
         </svg>
         <span
             v-for="cup in formationCups"
             :key="cup.number"
             class="kc-fcup"
-            :class="{ 'kc-fcup--on': cup.standing, 'kc-fcup--tower': cup.standing && formation.effect === 'towers', 'kc-fcup--hole': !cup.standing && formation.effect === 'hole' }"
+            :class="{ 'kc-fcup--on': cup.standing, 'kc-fcup--iris': cup.standing && cup.number === 5 && formation.effect === 'pyramid', 'kc-fcup--hole': !cup.standing && formation.effect === 'hole', 'kc-fcup--gap5': !cup.standing && cup.number === 5 }"
             :style="cup.style"
         >{{ cup.number }}</span>
     </div>
@@ -23,9 +25,14 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { FORMATION_COLORS, type KnechtFormation } from './knechtFormations';
+import { FORMATION_COLORS, type FormationEffect, type KnechtFormation } from './knechtFormations';
+import KnechtFormationScene from './KnechtFormationScene.vue';
 
 const props = defineProps<{ formation: KnechtFormation; still?: boolean }>();
+
+// Diese Effekte sind eine gezeichnete Szene hinter den Bechern
+const SCENES: FormationEffect[] = ['wall', 'checkpoint', 'towers', 'hair', 'mankini', 'letter', 'pipeline', 'van', 'triangle', 'diamond', 'stripe'];
+const hasScene = computed(() => SCENES.includes(props.formation.effect));
 
 const ROWS = [[7, 8, 9, 10], [4, 5, 6], [2, 3], [1]];
 const CUP_SIZE = 40;
@@ -61,26 +68,12 @@ const spinStyle = computed(() => {
     return { transformOrigin: `${hub.x}px ${hub.y}px`, '--kc-spin': clockwise ? '360deg' : '-360deg' };
 });
 
-// Schneise: Linie durch die fehlenden Becher
-const stripeLine = computed(() => {
-    const missing = ROWS.flat().filter(number => !props.formation.cups.includes(number)).map(cupCenter);
-    if (missing.length < 2) return null;
-    const first = missing[0], last = missing[missing.length - 1];
-    const dx = last.x - first.x, dy = last.y - first.y;
-    return { x1: first.x - dx * .35, y1: first.y - dy * .35, x2: last.x + dx * .35, y2: last.y + dy * .35 };
-});
-
-// Merkel-Route: Raute um die stehenden Becher, etwas groesser als die Becher selbst
-const diamondPoints = computed(() => {
-    const cups = props.formation.cups.map(cupCenter);
-    if (cups.length < 3) return null;
-    const cx = cups.reduce((sum, cup) => sum + cup.x, 0) / cups.length;
-    const cy = cups.reduce((sum, cup) => sum + cup.y, 0) / cups.length;
-    return cups
-        .sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx))
-        .map(cup => `${(cx + (cup.x - cx) * 1.55).toFixed(1)},${(cy + (cup.y - cy) * 1.55).toFixed(1)}`)
-        .join(' ');
-});
+// Linien von Becher zu Becher: das A vom A-Team
+const EFFECT_LINES: Partial<Record<FormationEffect, number[][]>> = {
+    van: [[7, 4, 2, 1, 3, 6, 10], [4, 5, 6]],
+};
+const linePaths = computed(() => (EFFECT_LINES[props.formation.effect] ?? []).map(cups =>
+    cups.map(cupCenter).map(({ x, y }) => `${x},${y.toFixed(1)}`).join(' ')));
 
 const rootStyle = computed(() => {
     const [color, dark] = FORMATION_COLORS[props.formation.effect];
@@ -119,29 +112,36 @@ const rootStyle = computed(() => {
     0%{ transform: scale(0) translateY(-30px); opacity: 0; }
     100%{ transform: scale(1) translateY(0); opacity: 1; }
 }
-/* Berliner Mauer: Ziegelmauer waechst hinter der hinteren Reihe hoch und bröckelt */
-.kc-wall{
-    position: absolute;
-    left: -10px;
-    right: -10px;
-    top: -26px;
-    height: 70px;
-    border-radius: 4px;
-    background:
-        linear-gradient(90deg, transparent 47%, rgba(0, 0, 0, .35) 47%, rgba(0, 0, 0, .35) 53%, transparent 53%) 0 0 / 34px 17px,
-        linear-gradient(90deg, transparent 47%, rgba(0, 0, 0, .35) 47%, rgba(0, 0, 0, .35) 53%, transparent 53%) 17px 17px / 34px 17px,
-        repeating-linear-gradient(0deg, #A0522D 0 14px, rgba(0, 0, 0, .35) 14px 17px);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, .35);
-    transform-origin: bottom;
-    animation: kc-wall 1.9s ease-out both;
+/* Szenen ragen etwas ueber das Becher-Dreieck hinaus: im Knecht Platz bis zum Titel */
+.kc-formation--scene:not(.kc-formation--still){
+    margin: 30px 0 36px;
 }
-@keyframes kc-wall{
-    0%{ transform: scaleY(0); }
-    30%{ transform: scaleY(1); }
-    70%{ transform: scaleY(1) rotate(0); opacity: 1; }
-    78%{ transform: scaleY(1) rotate(-2deg); }
-    86%{ transform: scaleY(1) rotate(2deg); }
-    100%{ transform: scaleY(.2) translateY(40px); opacity: 0; }
+.kc-formation--hair .kc-fcup--on{ background: #54483E; box-shadow: 0 4px 8px rgba(0, 0, 0, .4); }
+.kc-formation--mankini .kc-fcup--on{ background: #4E9A06; box-shadow: 0 4px 0 #2F6100, 0 8px 14px rgba(0, 0, 0, .3); }
+.kc-formation--towers .kc-fcup--on{ background: #4A5661; box-shadow: 0 5px 0 #2A323A, 0 8px 14px rgba(0, 0, 0, .3); }
+/* Fehlende Becher auf Haut und Logo: dunkler Rand, Weiss waere dort nicht zu sehen */
+:is(.kc-formation--hair, .kc-formation--letter) .kc-fcup:not(.kc-fcup--on){
+    border-color: rgba(60, 10, 10, .4);
+    color: rgba(60, 10, 10, .5);
+    text-shadow: none;
+}
+/* Borat: Umrisse ueber dem Brusthaar */
+.kc-formation--mankini .kc-fcup:not(.kc-fcup--on){
+    border-color: white;
+    background: rgba(74, 48, 34, .35);
+    color: white;
+}
+/* Bermudadreieck und Gazastreifen: Umrisse auf hellem Meer und Sand */
+:is(.kc-formation--triangle, .kc-formation--stripe) .kc-fcup:not(.kc-fcup--on){
+    border-color: rgba(6, 43, 69, .5);
+    color: rgba(6, 43, 69, .65);
+    text-shadow: none;
+}
+/* Nord Stream: der gesprengte Platz liegt auf der hellen Explosion */
+.kc-formation--pipeline .kc-fcup--gap5{
+    border-color: #5E1206;
+    color: #5E1206;
+    text-shadow: none;
 }
 /* Donut: glasierter Donut mit Streuseln um die Becher */
 .kc-donut{
@@ -227,67 +227,62 @@ const rootStyle = computed(() => {
     0%{ rotate: -8deg; }
     100%{ rotate: 8deg; }
 }
-/* Twin Towers: zwei Becher wachsen zu Tuermen */
-.kc-fcup--tower{
-    border-radius: 4px 4px 50% 50% / 4px 4px 20px 20px;
-    background:
-        repeating-linear-gradient(90deg, transparent 0 6px, rgba(255, 255, 255, .55) 6px 9px),
-        repeating-linear-gradient(0deg, var(--kc-color) 0 7px, var(--kc-dark) 7px 9px);
-    animation: kc-fcup-pop .45s cubic-bezier(.3, 1.7, .5, 1) both, kc-tower .9s cubic-bezier(.3, 1.3, .5, 1) both;
-    animation-delay: var(--d), .7s;
-}
-@keyframes kc-tower{
-    0%{ height: 40px; translate: 0 0; }
-    100%{ height: 120px; translate: 0 -80px; }
-}
-/* Schneise: Strahl fegt durch die Luecke */
-/* Merkel-Route: Raute zeichnet sich um die Becher und pulsiert */
-.kc-diamond{
+/* Linien hinter den Bechern: das A vom A-Team */
+.kc-lines{
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     overflow: visible;
 }
-.kc-diamond polygon{
-    fill: rgba(255, 255, 255, .12);
+.kc-lines polyline{
+    fill: none;
     stroke: white;
-    stroke-width: 8;
+    stroke-width: 16;
+    stroke-linecap: round;
     stroke-linejoin: round;
     stroke-dasharray: 520;
     stroke-dashoffset: 520;
-    filter: drop-shadow(0 0 10px var(--kc-color));
-    transform-origin: center;
-    transform-box: fill-box;
-    animation: kc-stripe-draw .8s ease-out .5s forwards, kc-diamond-pulse 1.1s ease-in-out 1.3s infinite;
+    animation: kc-line-draw .8s ease-out .6s forwards;
 }
-@keyframes kc-diamond-pulse{
-    50%{ transform: scale(1.06); }
-}
-.kc-stripe-line{
+/* Illuminati: das Auge geht auf, Becher 5 ist die Iris: gruen mit weissem Rand wie jeder stehende Becher */
+.kc-eye{
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    left: 50%;
+    top: 62px;
+    width: 120px;
+    height: 100px;
+    margin: -50px 0 0 -60px;
     overflow: visible;
+    filter: drop-shadow(0 0 12px rgba(245, 213, 101, .9));
+    animation: kc-pop-in .4s ease-out .7s both;
 }
-.kc-stripe-line line{
-    stroke: white;
-    stroke-width: 14;
+.kc-eye-ray{
+    stroke: #F5D565;
+    stroke-width: 4;
     stroke-linecap: round;
-    stroke-dasharray: 400;
-    stroke-dashoffset: 400;
-    filter: drop-shadow(0 0 8px var(--kc-color));
-    animation: kc-stripe-draw .7s ease-out .6s forwards;
 }
-@keyframes kc-stripe-draw{
+.kc-eye-ball{
+    fill: #FFF3C4;
+    stroke: #F5D565;
+    stroke-width: 5;
+    stroke-linejoin: round;
+}
+.kc-fcup--iris{
+    background: radial-gradient(circle, #111 0 38%, var(--kc-color) 44%);
+}
+/* Buttplug: wackelt */
+.kc-formation--plug{
+    animation: kc-wobble .25s ease-in-out 1s 6 alternate;
+}
+@keyframes kc-line-draw{
     100%{ stroke-dashoffset: 0; }
 }
 
 @media (prefers-reduced-motion: reduce){
-    .kc-formation:not(.kc-formation--still) :is(.kc-wall, .kc-donut, .kc-sharingan, .kc-diamond){ display: none; }
-    .kc-formation--spin{ animation: none; }
-    .kc-fcup{ animation: none !important; }
+    .kc-formation:not(.kc-formation--still) :is(.kc-donut, .kc-sharingan){ display: none; }
+    .kc-formation--spin, .kc-formation--plug{ animation: none; }
+    .kc-fcup, .kc-eye{ animation: none !important; }
 }
 
 /* Standbild: alles so, wie es nach dem Aufploppen steht */
@@ -295,11 +290,7 @@ const rootStyle = computed(() => {
 .kc-formation--still *{
     animation: none !important;
 }
-.kc-formation--still .kc-fcup--tower{
-    height: 120px;
-    translate: 0 -80px;
-}
-.kc-formation--still :is(.kc-diamond polygon, .kc-stripe-line line){
+.kc-formation--still .kc-lines polyline{
     stroke-dashoffset: 0;
 }
 </style>

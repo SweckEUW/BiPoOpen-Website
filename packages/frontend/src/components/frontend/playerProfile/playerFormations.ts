@@ -2,8 +2,8 @@ import { KNECHT_FORMATIONS, type KnechtFormation } from '@/components/frontend/b
 import { getLeagueTeamsForPlayer } from '@/components/frontend/league/LeaguePlayersData';
 import { getFormationMoments } from '@/components/shared/MatchElement/cupHistory';
 
-// Stellungen im Spielerprofil: welche benannten Formationen des BiPo Knecht ein Spieler schon geworfen hat.
-// Es zaehlt, wessen Treffer die Becher so stehen laesst. Eigene Becher und Strafbecher sind keine Wuerfe.
+// Stellungen im Spielerprofil: welche benannten Formationen des BiPo Knecht ein Spieler schon geschafft hat.
+// Es zaehlt fuer das ganze Team, dessen Treffer die Becher so stehen laesst, im Doppel also auch fuer den Partner. Eigene Becher und Strafbecher sind keine Wuerfe.
 
 export type PlayerFormation = { formation: KnechtFormation; count: number };
 
@@ -23,8 +23,8 @@ export const getPlayerFormations = (matches: Match[], playerName: string): Playe
             getFormationMoments(match).forEach(({ turnIndex, formation }) => {
                 const turn = match.turns![turnIndex];
                 if (turn.type === 'owncup' || turn.type === 'penalty') return;
-                const thrower = teams[turn.teamIndex]?.players[turn.playerIndex]?.name.toLowerCase();
-                if (thrower && names.has(thrower)) counts.set(formation.name, (counts.get(formation.name) ?? 0) + 1);
+                const isOwnTeam = teams[turn.teamIndex]?.players.some(player => names.has(player.name.toLowerCase()));
+                if (isOwnTeam) counts.set(formation.name, (counts.get(formation.name) ?? 0) + 1);
             });
         } catch { /* Spiel auslassen */ }
     });

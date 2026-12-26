@@ -1,6 +1,6 @@
 <template>
     <!-- Stellungen im Erfolge-Drawer: dieselben Bilder wie die Animation im BiPo Knecht -->
-    <p class="pp-forms-hint">Zählt, wenn dein Treffer im BiPo Knecht genau diese Becher stehen lässt.</p>
+    <p class="pp-forms-hint">Zählt, wenn dein Treffer im BiPo Knecht genau diese Becher stehen lässt. Im Doppel zählt auch der Treffer deines Partners.</p>
     <div class="pp-forms">
         <div v-for="{ formation, count } in sorted" :key="formation.name" class="pp-form" :class="{ 'is-locked': !count }">
             <div class="pp-form-image" :style="getFormationTileStyle(formation)">
@@ -9,7 +9,7 @@
             </div>
             <div class="pp-form-name">{{ formation.name }}</div>
             <div class="pp-form-count">
-                <template v-if="count">{{ count }} × geworfen</template>
+                <template v-if="count">{{ count }} × geschafft</template>
                 <template v-else><i class="pi pi-lock" aria-hidden="true"></i> noch nie</template>
             </div>
         </div>
