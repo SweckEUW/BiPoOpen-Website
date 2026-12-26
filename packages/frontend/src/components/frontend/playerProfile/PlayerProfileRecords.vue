@@ -8,17 +8,17 @@
                 <div class="pp-record-main">
                     <div class="pp-record-label">{{ badge.label }} <small v-if="badge.record!.note">{{ badge.record!.note }}</small></div>
                     <div v-if="badge.locked || badge.record!.holders.length > 1" class="pp-record-holder">
-                        <Avatar v-for="holder in badge.record!.holders" :key="holder" :name="holder" class="pp-record-avatar"/>
-                        <span>{{ badge.record!.holders.join(' & ') }}</span>
+                        <span class="pp-record-avatars">
+                            <Avatar v-for="holder in badge.record!.holders" :key="holder" :name="holder" class="pp-record-avatar"/>
+                        </span>
+                        <!-- Mehrere Halter: jeder Name in einer eigenen Zeile -->
+                        <span class="pp-record-names"><span v-for="holder in badge.record!.holders" :key="holder">{{ holder }}</span></span>
                     </div>
                 </div>
                 <div class="pp-record-value">
-                    <b>{{ formatRecordValue(badge.record!.best, badge.record!.unit) }}</b>
+                    <b>{{ formatRecordValue(badge.record!.best, badge.record!.unit, badge.record!.total) }}</b>
                     <small v-if="!badge.locked"><span aria-hidden="true">{{ group.negative ? '🙈' : '👑' }}</span> dein Rekord</small>
-                    <template v-else>
-                        <small>{{ getOwnLine(badge) }}</small>
-                        <small v-if="badge.former && badge.record!.until">gehalten bis {{ formatMonth(badge.record!.until) }}</small>
-                    </template>
+                    <small v-else>{{ getOwnLine(badge) }}</small>
                 </div>
             </div>
         </div>
@@ -38,8 +38,6 @@ const groups = computed(() => [
     { negative: false, records: getRecordBadges(props.badges) },
     { negative: true, records: getNegativeRecordBadges(props.badges) },
 ].filter(group => group.records.length));
-
-const formatMonth = (time: number) => new Date(time).toLocaleDateString('de-DE', { month: '2-digit', year: '2-digit' });
 
 const getOwnLine = (badge: PlayerBadge) => {
     const { own, best, unit, rank, minimum } = badge.record!;
@@ -118,6 +116,21 @@ const getOwnLine = (badge: PlayerBadge) => {
     margin-top: 3px;
     font-size: 12px;
     color: var(--bp-text-muted);
+}
+.pp-record-names {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.3;
+}
+.pp-record-avatars {
+    display: flex;
+    flex-shrink: 0;
+}
+/* Mehrere Halter ueberlappen leicht, wie die Spielerbilder im MatchElement */
+.pp-record-avatar + .pp-record-avatar {
+    margin-left: -6px;
+    box-shadow: 0 0 0 2px var(--bp-surface);
 }
 .pp-record-avatar {
     flex-shrink: 0;

@@ -1,6 +1,6 @@
 import type { LiveGame } from '@/components/frontend/biPoKnecht/knechtLive';
-import type { ResultEntry } from '@/components/frontend/results/resultsUtil';
 import { DEFAULT_RADIUS, FIXED_PLACES, type FixedPlace } from './fixedPlaces';
+import type { PlaceEntry } from './tournamentPlaces';
 
 // Orte aus den Spielen ableiten: Kurzname fester Orte, Gruppierung fuer die Karte.
 
@@ -13,7 +13,7 @@ export type Place = {
     lat: number;
     lng: number;
     approx: boolean;            // nur der Ortsteil bekannt
-    games: ResultEntry[];       // neueste zuerst
+    games: PlaceEntry[];        // neueste zuerst
     live: LiveGame[];           // laeuft hier gerade
 };
 
@@ -59,7 +59,7 @@ const isSamePlace = (place: Place, location: GameLocation) => {
 };
 
 // Alle Orte mit ihren Spielen, meistgespielte zuerst. Feste Orte sind immer dabei, auch noch ohne Spiel.
-export const buildPlaces = (entries: ResultEntry[], liveGames: LiveGame[] = []): Place[] => {
+export const buildPlaces = (entries: PlaceEntry[], liveGames: LiveGame[] = []): Place[] => {
     const places: Place[] = FIXED_PLACES.map(place => ({ ...toGameLocation(place), id: place.name, approx: false, games: [], live: [] }));
 
     const getPlace = (location: GameLocation) => {

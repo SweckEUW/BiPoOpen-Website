@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildPlaces, findFixedPlace, getFocusPlaces, getMatchLocation } from './places';
 import { FIXED_PLACES } from './fixedPlaces';
-import { getPlaceStats, getPlayerPlaces } from './placeStats';
+import { getMinGames, getPlaceStats, getPlayerPlaces } from './placeStats';
+import { computePlaceRecord } from './placeRecord';
+import { getTournamentEntries } from './tournamentPlaces';
 import { getApproxLocation, getExactLocation } from './geocoding';
 import type { ResultEntry } from '@/components/frontend/results/resultsUtil';
 import type { LiveGame } from '@/components/frontend/biPoKnecht/knechtLive';
@@ -70,15 +72,55 @@ describe('Auswertung je Ort', () => {
         game(PUB, ['Anna Muster'], 5, ['Ben Beispiel'], 10),
         game(PUB, ['Anna Muster'], 8, ['Ben Beispiel'], 8),
     ];
-    it('kuert den Spieler mit den meisten Siegen, Unentschieden ist kein Sieg', () => {
-        const { ranking, weekday } = getPlaceStats(buildPlaces(entries)[0]);
-        expect(ranking[0]).toEqual({ name: 'Anna Muster', games: 4, wins: 2, winrate: 0.5 });
-        expect(ranking[1].name).toBe('Cleo Test');      // gleich viele Siege wie Ben, bessere Quote
-        expect(weekday).toBe('Sa');
+    it('kuert die beste Siegquote ab der Mindestzahl an Spielen, Unentschieden ist kein Sieg', () => {
+        const { best, playerCount, hits } = getPlaceStats(buildPlaces(entries)[0]);
+        expect(best.map(player => player.name)).toEqual(['Anna Muster', 'Ben Beispiel']);     // Cleo: 100 %, aber nur 1 Spiel
+        expect(best[0]).toEqual({ name: 'Anna Muster', games: 4, wins: 2, winrate: 0.5 });
+        expect(playerCount).toBe(3);
+        expect(hits).toBe(61);
+    });
+    it('waechst mit den Spielen am Ort, mit Unter- und Obergrenze', () => {
+        expect([1, 40, 500].map(getMinGames)).toEqual([3, 4, 20]);
     });
     it('liefert die Tische eines Spielers', () => {
         const places = getPlayerPlaces(buildPlaces([...entries, game({ name: 'Stammhaus', ...STAMMHAUS })]), 'anna muster');
-        expect(places.map(entry => [entry.place.id, entry.games, entry.isKing])).toEqual([['Kneipe am Markt', 4, true], ['Stammhaus', 1, true]]);
+        expect(places.map(entry => [entry.place.id, entry.games, entry.isBest])).toEqual([['Kneipe am Markt', 4, true], ['Stammhaus', 1, false]]);
+    });
+});
+
+describe('Rekord: bester Spieler an den meisten Orten', () => {
+    const HOUR = 3600 * 1000;
+    // Drei Spiele hintereinander, damit der Sieger ueber der Mindestzahl liegt
+    const wins = (location: GameLocation, winner: string, loser: string, from: number) =>
+        [0, 1, 2].map(i => game(location, [winner], 10, [loser], 5, (from + i) * HOUR));
+    const other: GameLocation = { name: 'Garage', lat: 51.9, lng: 8.3 };
+    const record = (entries: ResultEntry[]) => computePlaceRecord(buildPlaces(entries));
+
+    it('zaehlt die Orte und behaelt den Halter bei Gleichstand', () => {
+        const { history, counts, placeCount } = record([...wins(PUB, 'Anna', 'Cleo', 1), ...wins(other, 'Ben', 'Cleo', 10)]);
+        expect(placeCount).toBe(2);
+        expect([...counts]).toEqual([['Anna', 1], ['Ben', 1]]);
+        expect(history).toEqual({ value: 1, reigns: [{ holders: ['Anna'], from: 3 * HOUR }], values: [1, 1] });
+    });
+    it('gibt den Rekord weiter, wenn der Halter einen Ort verliert', () => {
+        const { history, counts } = record([...wins(PUB, 'Anna', 'Cleo', 1), ...wins(PUB, 'Ben', 'Anna', 10)]);
+        expect([...counts]).toEqual([['Ben', 1]]);
+        expect(history.reigns.map(reign => reign.holders)).toEqual([['Anna'], ['Ben']]);
+    });
+    it('zaehlt den Ort bei genau gleicher Bilanz fuer beide', () => {
+        const team = [0, 1, 2].map(i => game(PUB, ['Anna', 'Ben'], 10, ['Cleo'], 5, i * HOUR));
+        expect([...record(team).counts]).toEqual([['Anna', 1], ['Ben', 1]]);
+    });
+});
+
+describe('BiPo Open', () => {
+    it('zaehlt gespielte Turnierspiele beim Stammhaus', () => {
+        const played = { ...game(undefined).match, time: undefined };
+        const open = { _id: 'offen', team1: { _id: 'a', players: [{ _id: 'p', name: 'Anna Muster' }] }, team2: undefined } as unknown as Match;
+        const tournament = { groupPhase: { matches: [[played, open]] }, koPhase: { matches: [] } } as unknown as Tournament;
+        const [place] = buildPlaces(getTournamentEntries([{ year: '2025', tournament, time: Date.UTC(2025, 6, 1, 14) }]));
+        expect([place.id, place.games.length, place.games[0].type]).toEqual(['Stammhaus', 1, 'tournament']);
+        expect(getPlaceStats(place)).toMatchObject({ hits: 15, playerCount: 2, best: [] });
     });
 });
 

@@ -314,7 +314,8 @@ declare global {
         progress?: { current: number; target: number };
         // Rekorde: eigener Bestwert im Vergleich zum Rekord (Abschnitt "Rekorde" im Profil)
         record?: {
-            own: number; best: number; holders: string[]; unit: string; until: number | null;
+            own: number; best: number; holders: string[]; unit: string;
+            total?: number;                                              // wie viele es insgesamt gibt, z.B. Orte
             rank: number | null;                                         // Platz unter allen Spielern, null = noch nicht gewertet
             negative?: boolean;                                          // Negativ-Rekord, zaehlt nicht als Erfolg
             note?: string;                                               // Zusatz hinter dem Namen, z.B. "an einem Abend"

@@ -66,13 +66,13 @@
         "version": "2.0.3",
         "date": "2026-11-23",
         "push": false,
-        "title": "Donut, Merkel-Route & ein Titel für jeden",
+        "title": "Donut, Merkel-Raute & ein Titel für jeden",
         "notes": [
             "BiPo Knecht: Knecht Pro mit Lupe. Finger halten und den Ball genau ablegen, auch Kante, Doppelkante und Bouncer",
             "BiPo Knecht: jeder Spieler bekommt nach dem Spiel einen Titel",
             "BiPo Knecht: Sonderaktionen über die rote Fahne am Spielfeld: Strafbier, Verwarnung, eigene Becher, Deathcup",
             "BiPo Knecht: der Schiri-Modus im Hochformat steht nicht mehr auf dem Kopf",
-            "BiPo Knecht: neue Formation Merkel-Route, aus Ring of Fire wird der Donut"
+            "BiPo Knecht: neue Formation Merkel-Raute, aus Ring of Fire wird der Donut"
         ],
         "details": [
             "BiPo Knecht: Knecht Pro ist jetzt auch im Schiri-Modus erst einmal aus und lässt sich im Menü einschalten",
@@ -128,20 +128,24 @@
         ]
     },
     {
-        "version": "2.2.0",
-        "date": "2026-12-25",
-        "title": "Spiel filmen & schnellster Sieg",
-        "draft": true,
+        "version": "2.1.1",
+        "date": "2026-12-26",
+        "push": false,
+        "title": "Neue Stellungen, neue Rekorde & Turniere auf der Karte",
         "notes": [
-            "Spiel filmen: ein zweites Handy filmt das laufende Knecht-Spiel und speichert Video und Würfe zusammen, als Grundlage für die automatische Wurferkennung",
-            "Spielerprofil: neuer Rekord „Schnellster Sieg“ für Spiele mit dem BiPo Knecht",
+            "BiPo Knecht: neun neue Stellungen, z.B. Mauerfall, Borat und Nord Stream",
+            "Spielerprofil: neue Rekorde „Schnellster Sieg“ für Spiele mit dem BiPo Knecht und „Bester Spieler“ an den meisten Orten",
+            "BiPo Karte: Spiele der BiPo-Open-Turniere zählen beim Stammhaus mit, bester Spieler je Ort ist jetzt der mit der höchsten Siegquote",
             "Liga, Weltrangliste und Nackte Meilen: Spiele sehen jetzt überall gleich aus und lassen sich mit Spielverlauf öffnen"
         ],
         "details": [
-            "Spiel filmen: Zoom, Belichtung und Fokus einstellbar, je nach Handy",
-            "Spiel filmen: Video und Würfe werden nach der Aufnahme automatisch heruntergeladen",
+            "BiPo Knecht: neue Bilder für Berliner Mauer, Twin Towers, Gazastreifen, Friedrich Merz und Merkel-Raute",
+            "Spielerprofil: Stellungen zählen im Doppel für beide Partner",
+            "BiPo Karte: vier neue feste Orte, je Ort steht jetzt die Zahl der Treffer",
+            "Live-Ticker: laufende Spiele auf Startseite und Karte mit Spielerbildern, Spieltyp und Ort",
             "Final Four: alle Spiele der Serie einzeln",
-            "Weltrangliste: letzte Spiele mit Elo-Änderung"
+            "Weltrangliste: letzte Spiele mit Elo-Änderung",
+            "DEV · Spiel filmen: nur im Entwicklermodus. Ein zweites Handy filmt das laufende Knecht-Spiel und speichert Video und Würfe zusammen, als Grundlage für die automatische Wurferkennung"
         ]
     }
 ]

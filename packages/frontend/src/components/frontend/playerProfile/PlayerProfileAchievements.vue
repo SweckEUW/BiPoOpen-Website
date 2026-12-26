@@ -31,7 +31,7 @@
                     <button v-for="badge in heldRecords" :key="badge.id" type="button" class="pp-sum-chip" :class="{ 'is-negative': badge.record!.negative }" @click="open('records')">
                         <span aria-hidden="true">{{ badge.emoji }}</span>
                         <span>{{ badge.label }} <small v-if="badge.record!.note">{{ badge.record!.note }}</small></span>
-                        <b>{{ formatRecordValue(badge.record!.own, badge.record!.unit) }}</b>
+                        <b>{{ formatRecordValue(badge.record!.own, badge.record!.unit, badge.record!.total) }}</b>
                     </button>
                 </div>
             </template>

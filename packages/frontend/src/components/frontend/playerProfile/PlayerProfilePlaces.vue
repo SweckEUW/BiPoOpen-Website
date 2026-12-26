@@ -19,7 +19,7 @@
                     <span class="pl-main">
                         <span class="pl-name">{{ getPlaceLabel(entry.place) }}</span>
                         <span class="pl-meta">{{ formatGameCount(entry.games) }} · {{ Math.round(entry.winrate * 100) }} % gewonnen</span>
-                        <span v-if="entry.isKing" class="pl-king">👑 König dieses Tisches</span>
+                        <span v-if="entry.isBest" class="pl-best">👑 Bester Spieler hier</span>
                     </span>
                     <span class="pl-score"><span class="pp-win">{{ entry.wins }}</span> : <span class="pp-loss">{{ entry.games - entry.wins }}</span></span>
                 </router-link>
@@ -34,6 +34,7 @@ import { computed, onMounted, shallowRef } from 'vue';
 import DevBadge from '@/components/shared/DevBadge.vue';
 import PlaceMapPreview from '@/components/frontend/places/PlaceMapPreview.vue';
 import { buildPlaces, formatGameCount, getPlaceLabel } from '@/components/frontend/places/places';
+import { getTournamentEntries } from '@/components/frontend/places/tournamentPlaces';
 import { getPlayerPlaces } from '@/components/frontend/places/placeStats';
 import { combineResults } from '@/components/frontend/results/resultsUtil';
 import { onGameSaved } from '@/components/shared/GameEntry/useAddGame';
@@ -50,7 +51,7 @@ onMounted(load);
 onGameSaved(load);
 
 const playerPlaces = computed(() => gameData.value
-    ? getPlayerPlaces(buildPlaces(combineResults(gameData.value.openGames, gameData.value.leagueGames)), props.playerName)
+    ? getPlayerPlaces(buildPlaces([...combineResults(gameData.value.openGames, gameData.value.leagueGames), ...getTournamentEntries(gameData.value.tournaments)]), props.playerName)
     : []);
 
 // Waerme nach den eigenen Spielen, nicht nach allen am Ort
@@ -109,7 +110,7 @@ const ownPlaces = computed(() => playerPlaces.value.map(({ place, games }) => ({
     font-size: 12px;
     color: var(--bp-text-muted);
 }
-.pl-king{
+.pl-best{
     margin-top: 1px;
     font-size: 12px;
     font-weight: 700;

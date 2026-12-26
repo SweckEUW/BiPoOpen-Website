@@ -63,7 +63,7 @@ describe('Rekorde zum Batteln', () => {
         const hit = (cupIndex: number) => ({ teamIndex: 0, playerIndex: 0, type: 'hit', data: { cupIndex }, time: 0 }) as unknown as Turn;
         const history = [
             entry(START, true, {}, 1, [hit(4)]),                            // Arschlochbecher
-            entry(START + HOUR, true, {}, 1, [hit(4), hit(1), hit(2)]),     // nochmal, dazu Friedrich März
+            entry(START + HOUR, true, {}, 1, [hit(4), hit(1), hit(2)]),     // nochmal, dazu Friedrich Merz
         ];
         expect(getRecordValues('Anna', history)['different-formations'].value).toBe(2);
         expect(getRecordValues('Ben', history)['different-formations'].value).toBe(0);

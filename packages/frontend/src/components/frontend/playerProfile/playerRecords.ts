@@ -11,6 +11,7 @@ export const RECORD_KEYS = [
     'most-games', 'most-wins', 'most-hits', 'best-winrate', 'most-hits-1v1', 'most-hits-2v2', 'most-games-evening',
     'streak-record', 'loss-streak-record', 'knecht-accuracy', 'knecht-hit-streak', 'airball-rate', 'miles-caused', 'different-formations',
     'fastest-win',
+    'best-places',      // haengt von allen Spielen am Ort ab, kommt deshalb aus places/placeRecord.ts
 ] as const;
 
 // Einen Rekord haelt, wer den Wert zuerst erreicht hat, bis ihn jemand uebertrifft: immer genau ein Spieler,

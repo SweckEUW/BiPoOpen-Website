@@ -8,6 +8,10 @@ import { RECORD_KEYS, computeRecordHistory, getRecordRank, getRecordValues, type
 import { getLeagueTeamForPlayer, getLeagueTeamsForPlayer, getPlayerForLeagueTeam } from "@/components/frontend/league/LeaguePlayersData";
 import { ELO_START, buildEloGames, computeElo, getEloHistory, getEloMatchChanges, getEloPlayerKey, getEloRanking, type EloPlayerState } from "@/components/frontend/worldRanking/eloRating";
 import { getKnechtCareerStats } from "@/components/frontend/biPoKnecht/knechtStats";
+import { buildPlaces } from "@/components/frontend/places/places";
+import { computePlaceRecord } from "@/components/frontend/places/placeRecord";
+import { getTournamentEntries } from "@/components/frontend/places/tournamentPlaces";
+import { combineResults } from "@/components/frontend/results/resultsUtil";
 import { getPlayerCupHeatmap } from "./playerHeatmap";
 
 const TREND_PERIOD_DAYS: Record<Exclude<TrendPeriod, 'all'>, number> = {
@@ -339,15 +343,22 @@ const summarizeHistory = (history: MatchHistoryEntry[], playerName: string, leag
 ////////////////////////
 // SPIELERUEBERGREIFEND //
 ////////////////////////
+const getPlaceRecord = memoize((data: GameData) =>
+    computePlaceRecord(buildPlaces([...combineResults(data.openGames, data.leagueGames), ...getTournamentEntries(data.tournaments)])));
+
 // Rekordhalter im Zeitverlauf, siehe playerRecords
-const getRecordReigns = memoize((data: GameData) => computeRecordHistory(getPlayerNamesFromData(data).names
-    .map(name => ({ name, matchHistory: buildPlayerHistory(data, name).matchHistory }))));
+const getRecordReigns = memoize((data: GameData) => ({
+    ...computeRecordHistory(getPlayerNamesFromData(data).names
+        .map(name => ({ name, matchHistory: buildPlayerHistory(data, name).matchHistory }))),
+    'best-places': getPlaceRecord(data).history,
+}));
 
 const getPlayerBadges = (data: GameData, playerName: string, matchHistory: MatchHistoryEntry[]) => {
     const totalMatches = matchHistory.length;
     const totalWins = matchHistory.filter(m => m.won).length;
     const totalHits = matchHistory.reduce((a, m) => a + m.hits, 0);
     const ownValues = getRecordValues(playerName, matchHistory);
+    ownValues['best-places'].value = getPlaceRecord(data).counts.get(normalizePlayerNameForList(playerName.trim())) ?? 0;
     const reigns = getRecordReigns(data);
 
     const getStanding = (key: RecordKey): RecordStanding => {
@@ -358,6 +369,7 @@ const getPlayerBadges = (data: GameData, playerName: string, matchHistory: Match
             own: ownValues[key].value,
             count: ownValues[key].count,
             record: value,
+            total: key === 'best-places' ? getPlaceRecord(data).placeCount : undefined,
             holders: history[history.length - 1]?.holders ?? [],
             status: isCurrent ? 'current' : lastOwnReign >= 0 ? 'former' : 'never',
             rank: getRecordRank(key, ownValues[key], reigns[key], isCurrent),
