@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildPlaces, findFixedPlace, getFocusPlaces, getMatchLocation } from './places';
 import { FIXED_PLACES } from './fixedPlaces';
 import { getMinGames, getPlaceStats, getPlayerPlaces } from './placeStats';
+import { computePlaceRecord } from './placeRecord';
 import { getTournamentEntries } from './tournamentPlaces';
 import { getApproxLocation, getExactLocation } from './geocoding';
 import type { ResultEntry } from '@/components/frontend/results/resultsUtil';
@@ -84,6 +85,31 @@ describe('Auswertung je Ort', () => {
     it('liefert die Tische eines Spielers', () => {
         const places = getPlayerPlaces(buildPlaces([...entries, game({ name: 'Stammhaus', ...STAMMHAUS })]), 'anna muster');
         expect(places.map(entry => [entry.place.id, entry.games, entry.isBest])).toEqual([['Kneipe am Markt', 4, true], ['Stammhaus', 1, false]]);
+    });
+});
+
+describe('Rekord: bester Spieler an den meisten Orten', () => {
+    const HOUR = 3600 * 1000;
+    // Drei Spiele hintereinander, damit der Sieger ueber der Mindestzahl liegt
+    const wins = (location: GameLocation, winner: string, loser: string, from: number) =>
+        [0, 1, 2].map(i => game(location, [winner], 10, [loser], 5, (from + i) * HOUR));
+    const other: GameLocation = { name: 'Garage', lat: 51.9, lng: 8.3 };
+    const record = (entries: ResultEntry[]) => computePlaceRecord(buildPlaces(entries));
+
+    it('zaehlt die Orte und behaelt den Halter bei Gleichstand', () => {
+        const { history, counts, placeCount } = record([...wins(PUB, 'Anna', 'Cleo', 1), ...wins(other, 'Ben', 'Cleo', 10)]);
+        expect(placeCount).toBe(2);
+        expect([...counts]).toEqual([['Anna', 1], ['Ben', 1]]);
+        expect(history).toEqual({ value: 1, reigns: [{ holders: ['Anna'], from: 3 * HOUR }], values: [1, 1] });
+    });
+    it('gibt den Rekord weiter, wenn der Halter einen Ort verliert', () => {
+        const { history, counts } = record([...wins(PUB, 'Anna', 'Cleo', 1), ...wins(PUB, 'Ben', 'Anna', 10)]);
+        expect([...counts]).toEqual([['Ben', 1]]);
+        expect(history.reigns.map(reign => reign.holders)).toEqual([['Anna'], ['Ben']]);
+    });
+    it('zaehlt den Ort bei genau gleicher Bilanz fuer beide', () => {
+        const team = [0, 1, 2].map(i => game(PUB, ['Anna', 'Ben'], 10, ['Cleo'], 5, i * HOUR));
+        expect([...record(team).counts]).toEqual([['Anna', 1], ['Ben', 1]]);
     });
 });
 
