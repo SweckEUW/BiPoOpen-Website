@@ -13,7 +13,7 @@ import { CUP_COUNT } from './knechtEngine';
 // Einzige Quelle fuer Knecht, Spielverlauf und Erfolge im Profil: Namen einfach hier aendern oder neue Zeilen ergaenzen.
 
 export type FormationEffect = 'wall' | 'donut' | 'hole' | 'towers' | 'stripe' | 'hair' | 'eye' | 'spin' | 'diamond'
-    | 'mankini' | 'letter' | 'van' | 'pyramid' | 'plug' | 'triangle' | 'pipeline' | 'checkpoint';
+    | 'mankini' | 'letter' | 'van' | 'pyramid' | 'plug' | 'triangle' | 'pipeline' | 'checkpoint' | 'bra';
 
 export type KnechtFormation = {
     name: string;
@@ -41,6 +41,7 @@ export const FORMATION_COLORS: Record<FormationEffect, [string, string]> = {
     triangle: ['#1479B8', '#062B45'],
     pipeline: ['#2C7DA0', '#012A4A'],
     checkpoint: ['#5F7486', '#1B242C'],
+    bra: ['#D6336C', '#5E1130'],
 };
 
 // Hintergrund hinter dem Bild einer Formation (die Becher haben weisse Raender)
@@ -71,6 +72,7 @@ export const KNECHT_FORMATIONS: KnechtFormation[] = [
     { name: 'Bermudadreieck', cups: [1, 7, 10], effect: 'triangle' },    // nur die Ecken
     { name: 'Buttplug', cups: allExcept(4, 6), effect: 'plug' },
     { name: 'Nord Stream', cups: [1, 2, 3, 4, 7, 8], effect: 'pipeline' },  // zwei Roehren, die zweite (8 5 3) hat bei 5 ein Leck
+    { name: 'BH', cups: allExcept(1, 2, 3, 5), effect: 'bra' },          // die Merkel-Raute ist weg, uebrig bleiben zwei Koerbchen (7 8 4 und 9 10 6)
 ];
 
 // Spiegelung links <-> rechts aus Sicht des Werfers

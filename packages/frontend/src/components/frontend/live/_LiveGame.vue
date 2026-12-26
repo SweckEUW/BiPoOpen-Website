@@ -30,6 +30,8 @@
                 <div v-else class="lg-phase"><i class="pi pi-spin pi-spinner"></i> Lade …</div>
             </div>
 
+            <LiveStreamPlayer v-if="game" :game="game"/>
+
             <div v-if="view && view.match.turns?.length" class="lg-card">
                 <MatchTimeline :match="view.match" :live="!finished" />
             </div>
@@ -44,6 +46,8 @@ import { useRoute, useRouter } from 'vue-router';
 import MatchTimeline from '@/components/shared/MatchElement/MatchTimeline.vue';
 import { getLiveGame, waitForLiveGame, type LiveGame } from '@/components/frontend/biPoKnecht/knechtLive';
 import { getTeamColor } from '@/components/frontend/biPoKnecht/KnechtUtilFunctions';
+import LiveStreamPlayer from '../stream/LiveStreamPlayer.vue';
+import { createMockGame, isMockGame } from '../stream/streamMock';
 import { getLiveView } from './liveView';
 import { useEloRatings } from '@/components/shared/useEloRatings';
 import { getEloExpectation, getWinProbabilities } from '@/components/shared/MatchElement/winProbability';
@@ -113,6 +117,8 @@ const load = async () => {
 };
 
 onMounted(() => {
+    // Beispiel aus /Entwickler: gibt es auf dem Server nicht
+    if (isMockGame(id)) { game.value = createMockGame(); return; }
     load();
     timer = setInterval(load, POLL_MS);
 });

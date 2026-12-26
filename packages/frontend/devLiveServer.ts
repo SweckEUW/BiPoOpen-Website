@@ -12,6 +12,19 @@ type LiveGame = {
     id: string; code: string; match: Match; startTeamIndex: number | null; startedAt: number | null;
     actions: unknown[]; version: number; status: 'live' | 'saving' | 'done' | 'aborted'; createdAt: number; updatedAt: number;
     devices: Device[]; savingBy: string | null; endedBy: string | null; paused?: boolean; pausedBy?: string | null; pauseReady?: string[];
+    stream?: { id: string; token: string; audio: boolean; startedAt: number; seenAt: number } | null;
+};
+// Zuschauer beim Verbindungsaufbau zum Livestream (wie models/LiveViewer.ts im Backend)
+type Viewer = { id: string; streamId: string; offer: string; taken: boolean; answer: string | null; rejected: boolean };
+const viewers = new Map<string, Viewer>();
+const STREAM_ALIVE_MS = 30 * 1000;
+const waitFor = async <T>(load: () => T | null | undefined, wait: unknown): Promise<T | null> => {
+    const deadline = Date.now() + Math.max(0, Math.min(Number(wait ?? 0) || 0, 8000));
+    while (true) {
+        const result = load();
+        if (result || Date.now() + 100 > deadline) return result ?? null;
+        await new Promise(resolve => setTimeout(resolve, 100));
+    }
 };
 
 const STALE_MS = 2 * 60 * 60 * 1000;
@@ -32,7 +45,11 @@ const uniqueCode = () => {
     return code;
 };
 // Wie das Backend: ohne Code und Schreibrechte
-const toPublic = ({ code: _code, devices, ...game }: LiveGame) => ({ ...game, devices: devices.map(({ token: _token, ...device }) => device) });
+const toPublic = ({ code: _code, devices, stream, ...game }: LiveGame) => ({
+    ...game,
+    stream: stream && stream.seenAt > Date.now() - STREAM_ALIVE_MS ? { id: stream.id, audio: stream.audio, startedAt: stream.startedAt } : null,
+    devices: devices.map(({ token: _token, ...device }) => device),
+});
 const deviceOf = (game: LiveGame, token: unknown) => typeof token === 'string' && token ? game.devices.find(device => device.token === token) : undefined;
 const findByCode = (code: string) => [...games.values()].find(item => item.code === code && isFresh(item));
 const cleanName = (name: unknown) => typeof name === 'string' && name.trim() ? name.trim().slice(0, 60) : null;
@@ -118,6 +135,48 @@ export const devLiveServer = (): Plugin => ({
                 while (since !== null && game.version === since && Date.now() + 100 <= deadline && !closed) await new Promise(resolve => setTimeout(resolve, 100));
                 if (closed) return;
                 return send(200, since !== null && game.version === since ? { unchanged: true, version: since } : { game: toPublic(game) });
+            }
+
+            // Livestream (wie controllers/LiveStream.ts im Backend)
+            if (req.method === 'POST' && parts[1] === 'stream') {
+                const stream = game.stream;
+                const isOwner = !!stream && stream.token === body?.token;
+                if (parts[2] === 'start') {
+                    if (game.status !== 'live' && game.status !== 'saving') return send(404, { message: 'not found' });
+                    game.stream = { id: randomId(), token: randomToken(), audio: !!body.audio, startedAt: Date.now(), seenAt: Date.now() };
+                    game.version++;
+                    return send(201, { streamId: game.stream.id, token: game.stream.token });
+                }
+                if (parts[2] === 'join') {
+                    if (!stream || stream.seenAt < Date.now() - STREAM_ALIVE_MS) return send(404, { message: 'ended' });
+                    const viewer: Viewer = { id: randomId(), streamId: stream.id, offer: String(body?.offer), taken: false, answer: null, rejected: false };
+                    viewers.set(viewer.id, viewer);
+                    return send(201, { viewerId: viewer.id });
+                }
+                if (parts[2] === 'answered') {
+                    const viewer = await waitFor(() => [viewers.get(String(body?.viewerId))].find(entry => entry?.answer || entry?.rejected), body?.wait);
+                    return viewer?.rejected ? send(409, { message: 'full' }) : send(200, { answer: viewer?.answer ?? null });
+                }
+                if (!isOwner) return send(404, { message: 'not found' });
+                if (parts[2] === 'stop') {
+                    game.stream = null;
+                    game.version++;
+                    return send(200, {});
+                }
+                if (parts[2] === 'answer') {
+                    const viewer = viewers.get(String(body?.viewerId));
+                    if (viewer) Object.assign(viewer, { answer: body.answer ?? null, rejected: !body.answer });
+                    return send(200, {});
+                }
+                if (parts[2] === 'poll') {
+                    stream.seenAt = Date.now();
+                    const waiting = await waitFor(() => {
+                        const list = [...viewers.values()].filter(viewer => viewer.streamId === stream.id && !viewer.taken);
+                        return list.length ? list : null;
+                    }, body?.wait) ?? [];
+                    waiting.forEach(viewer => { viewer.taken = true; });
+                    return send(200, { viewers: waiting.map(({ id, offer }) => ({ id, offer })) });
+                }
             }
 
             const me = deviceOf(game, body?.token);

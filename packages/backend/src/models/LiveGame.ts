@@ -20,6 +20,18 @@ const LiveDeviceSchema = new Schema(
     { _id: false }
 );
 
+// Livestream des Kamera-Handys (siehe controllers/LiveStream.ts)
+const LiveStreamSchema = new Schema(
+    {
+        id: { type: String, required: true },
+        token: { type: String, required: true },       // nur das Kamera-Handy kennt es
+        audio: { type: Boolean, default: false },
+        startedAt: { type: Number, required: true },
+        seenAt: { type: Number, required: true },      // letzte Abfrage des Kamera-Handys
+    },
+    { _id: false }
+);
+
 const LiveGameSchema = new Schema(
     {
         code: { type: String, required: true, index: true },    // Beitrittscode fuer weitere Handys
@@ -36,6 +48,7 @@ const LiveGameSchema = new Schema(
         paused: { type: Boolean, default: false },                // im Knecht pausiert (oder alle Handys weg): im Ticker als pausiert
         pausedBy: { type: String, default: null },                // wer pausiert hat (Name)
         pauseReady: { type: [String], default: [] },              // mehrere Handys: wer nach der Pause "Bereit" gedrueckt hat (Handy-ids)
+        stream: { type: LiveStreamSchema, default: null },
         createdAt: { type: Number, required: true },
         updatedAt: { type: Number, required: true, index: true },
     },

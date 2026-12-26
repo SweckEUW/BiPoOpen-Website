@@ -9,6 +9,7 @@
                 <span v-if="view.minute !== null" class="hl-minute">{{ view.minute }}'</span>
             </template>
             <template #bottom>
+                <LiveStreamPlayer v-if="!selectable" :game="game" class="hl-stream"/>
                 <!-- Die Flaeche des Links bzw. Knopfs liegt ueber der ganzen Kachel -->
                 <component :is="selectable ? 'button' : RouterLink" v-bind="selectable ? { type: 'button' } : { to: `/Live/${game.id}` }" class="hl-open" :aria-label="`${view.teamNames.join(' gegen ')} ${selectable ? 'auswählen' : 'live verfolgen'}`" @click="selectable && emit('select')">
                     <span class="hl-status">
@@ -26,9 +27,11 @@
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import MatchElement from '@/components/shared/MatchElement/MatchElement.vue';
+import type { LiveGame } from '@/components/frontend/biPoKnecht/knechtLive';
+import LiveStreamPlayer from '../stream/LiveStreamPlayer.vue';
 import { getLiveView } from './liveView';
 
-const props = defineProps<{ game: Parameters<typeof getLiveView>[0]; selectable?: boolean }>();
+const props = defineProps<{ game: LiveGame; selectable?: boolean }>();
 const emit = defineEmits<{ select: [] }>();
 const view = computed(() => getLiveView(props.game));
 // Das Spiel ist noch nicht gespeichert: mit der id des Live-Spiels findet die Karte seinen Ort
@@ -41,7 +44,9 @@ const match = computed<Match>(() => ({ ...view.value.match, _id: props.game.id }
     min-width: 0;
 }
 .LiveGameCard :deep(.Match){ margin-bottom: 0; }
-/* Der Ort bleibt einzeln antippbar */
+/* Ort und Livestream bleiben einzeln antippbar */
+.hl-stream{ margin: 4px 0; }
+.hl-stream,
 .LiveGameCard :deep(.mt-place){
     position: relative;
     z-index: 2;
@@ -91,7 +96,7 @@ const match = computed<Match>(() => ({ ...view.value.match, _id: props.game.id }
     position: absolute;
     top: 50%;
     left: 50%;
-    z-index: 1;
+    z-index: 3;
     display: flex;
     align-items: center;
     justify-content: center;
